@@ -445,15 +445,63 @@
       password: "alireza1384#"
     };
     const DAYS_OF_WEEK = ["شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"];
+    const SESSION_KEY = "mokhtari_study_session_v1";
 
     let state = { currentUser: null, users: [], weeklyPlans: [], dailyReports: [] };
     let charts = {};
 
     jalaliDatepicker.startWatch({ autoShow: true, autoHide: true, hideAfterChange: true, persianDigits: false });
 
+    function saveSession(user) {
+      try {
+        if (user) {
+          localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+        } else {
+          localStorage.removeItem(SESSION_KEY);
+        }
+      } catch {}
+    }
+
+    function loadSession() {
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return parsed && parsed.role ? parsed : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function openPanelForUser(user) {
+      state.currentUser = user;
+      saveSession(user);
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("adminPanel").classList.add("hidden");
+      document.getElementById("coachPanel").classList.add("hidden");
+      document.getElementById("studentPanel").classList.add("hidden");
+
+      if (user.role === "admin") {
+        document.getElementById("adminPanel").classList.remove("hidden");
+        renderAdminAll();
+      } else if (user.role === "coach") {
+        document.getElementById("coachPanel").classList.remove("hidden");
+        document.getElementById("coachWelcome").textContent = `پنل مربی — ${user.fullName}`;
+        renderCoachAll();
+      } else if (user.role === "student") {
+        document.getElementById("studentPanel").classList.remove("hidden");
+        document.getElementById("studentWelcome").textContent = `پنل دانش‌آموز — ${user.fullName}`;
+        renderStudentAll();
+      }
+    }
+
     window.addEventListener("DOMContentLoaded", async () => {
       addPlanRow();
       addStudentDailyRow();
+      const savedUser = loadSession();
+      if (savedUser) {
+        openPanelForUser(savedUser);
+      }
       await syncAllData();
     });
 
@@ -464,7 +512,7 @@
         return;
       }
       try {
-        const res = await fetch(API_URL, { method: "GET" });
+        const res = await fetch(`${API_URL}?t=${Date.now()}`, { method: "GET", cache: "no-store" });
         const data = await res.json();
         if (data.status === "success") {
           state.users = data.users || [];
@@ -473,7 +521,7 @@
           setSyncText("همگام‌سازی انجام شد");
           refreshActiveViews();
         } else {
-          setSyncText("خطا در دریافت داده");
+          setSyncText("خطا در دریافت داده از شیت");
         }
       } catch {
         setSyncText("عدم دسترسی به دیتابیس آنلاین");
@@ -482,14 +530,19 @@
 
     async function postToSheet(payload) {
       if (!API_URL || API_URL === "YOUR_WEB_APP_URL") return;
-      await fetch(API_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-      await new Promise(r => setTimeout(r, 500));
-      await syncAllData();
+      setSyncText("در حال ذخیره در دیتابیس...");
+      try {
+        await fetch(API_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        await new Promise(r => setTimeout(r, 1200));
+        await syncAllData();
+      } catch {
+        setSyncText("خطا در ارسال داده به شیت");
+      }
     }
 
     function safeParseArray(val) {
@@ -512,9 +565,8 @@
       errBox.classList.add("hidden");
 
       if (username === ADMIN_CREDENTIALS.username && password === ADMIN_CREDENTIALS.password) {
-        state.currentUser = { role: "admin", username, fullName: "مدیر کل" };
-        document.getElementById("loginScreen").classList.add("hidden");
-        document.getElementById("adminPanel").classList.remove("hidden");
+        const adminUser = { role: "admin", username, fullName: "مدیر کل" };
+        openPanelForUser(adminUser);
         await syncAllData();
         renderAdminAll();
         return;
@@ -528,21 +580,12 @@
         return;
       }
 
-      state.currentUser = found;
-      document.getElementById("loginScreen").classList.add("hidden");
-      if (found.role === "coach") {
-        document.getElementById("coachPanel").classList.remove("hidden");
-        document.getElementById("coachWelcome").textContent = `پنل مربی — ${found.fullName}`;
-        renderCoachAll();
-      } else if (found.role === "student") {
-        document.getElementById("studentPanel").classList.remove("hidden");
-        document.getElementById("studentWelcome").textContent = `پنل دانش‌آموز — ${found.fullName}`;
-        renderStudentAll();
-      }
+      openPanelForUser(found);
     }
 
     function logout() {
       state.currentUser = null;
+      saveSession(null);
       document.getElementById("loginForm").reset();
       document.getElementById("adminPanel").classList.add("hidden");
       document.getElementById("coachPanel").classList.add("hidden");
