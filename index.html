@@ -127,7 +127,6 @@
     </header>
 
     <main class="flex-1 max-w-7xl w-full mx-auto p-3 md:p-5 space-y-5">
-      <!-- تب مربیان -->
       <section id="admin-tab-coaches" class="space-y-5">
         <div class="soft-card p-4 md:p-5">
           <h3 class="font-bold text-sm mb-3 text-slate-800">افزودن حساب مربی جدید</h3>
@@ -160,7 +159,6 @@
         </div>
       </section>
 
-      <!-- تب تحلیل و نمودار (۲۸ شاخص + آزمون ادواری تجمیعی) -->
       <section id="admin-tab-analytics" class="hidden space-y-5">
         <div class="soft-card p-4 md:p-5 grid grid-cols-1 md:grid-cols-5 gap-3">
           <div>
@@ -225,7 +223,6 @@
           </div>
         </div>
 
-        <!-- داشبورد کامل ۲۸ شاخص آماری (تجمیعی + تفکیک مربیان) -->
         <div class="soft-card p-4 md:p-5 space-y-4">
           <div class="flex flex-wrap justify-between items-center gap-2">
             <h4 class="font-bold text-sm text-slate-900">گزارش جامع ۲۸ شاخص آماری (عملکرد دانش‌آموز و تحقق برنامه)</h4>
@@ -234,7 +231,6 @@
           <div id="adminKpiCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
         </div>
 
-        <!-- گزارش و آمار تجمیعی آزمون‌های ادواری در پنل ادمین -->
         <div class="soft-card p-4 md:p-5 space-y-4">
           <h4 class="font-bold text-sm text-slate-900">آمار و گزارش تجمیعی آزمون‌های ادواری کل سامانه</h4>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -259,7 +255,6 @@
         </div>
       </section>
 
-      <!-- تب دانش‌آموزان -->
       <section id="admin-tab-students" class="hidden space-y-5">
         <div class="soft-card p-4 md:p-5">
           <h3 class="font-bold text-sm mb-3 text-slate-800">افزودن پنل دانش‌آموز جدید</h3>
@@ -311,7 +306,6 @@
     </header>
 
     <main class="flex-1 max-w-7xl w-full mx-auto p-3 md:p-5 space-y-5">
-      <!-- تب برنامه هفتگی + هوش مصنوعی -->
       <section id="coach-tab-planner" class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div class="lg:col-span-2 soft-card p-4 md:p-5 space-y-4">
           <h3 class="font-bold text-sm md:text-base text-slate-900">تدوین برنامه درسی هفتگی</h3>
@@ -373,7 +367,6 @@
         </div>
       </section>
 
-      <!-- تب سابقه و نمودار رشد -->
       <section id="coach-tab-history" class="hidden space-y-5">
         <div class="soft-card p-4 md:p-5 flex flex-wrap items-center justify-between gap-3">
           <div class="flex-1 min-w-[200px]">
@@ -417,7 +410,6 @@
         </div>
       </section>
 
-      <!-- تب گزارش‌های روزانه -->
       <section id="coach-tab-reports" class="hidden space-y-5">
         <div class="soft-card p-4 md:p-5 flex flex-wrap items-end gap-3">
           <div class="flex-1 min-w-[200px]">
@@ -467,7 +459,6 @@
         </div>
       </section>
 
-      <!-- تب آزمون‌های ادواری در پنل مربی -->
       <section id="coach-tab-exams" class="hidden space-y-5">
         <div class="soft-card p-4 md:p-5 flex flex-wrap items-center justify-between gap-3">
           <div class="flex-1 min-w-[220px]">
@@ -504,7 +495,6 @@
         </div>
       </section>
 
-      <!-- تب ۲۸ شاخص آماری در پنل مربی -->
       <section id="coach-tab-kpis" class="hidden space-y-5">
         <div class="soft-card p-4 md:p-5 flex flex-wrap items-end gap-3">
           <div class="flex-1 min-w-[200px]">
@@ -545,7 +535,6 @@
     </header>
 
     <main class="flex-1 max-w-7xl w-full mx-auto p-3 md:p-5 space-y-5">
-      <!-- برنامه هفته اخیر -->
       <section id="student-tab-plan" class="soft-card p-4 md:p-5 space-y-4">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <h3 class="font-bold text-sm md:text-base text-slate-900">برنامه درسی هفته اخیر</h3>
@@ -567,7 +556,6 @@
         </div>
       </section>
 
-      <!-- ثبت گزارش روزانه -->
       <section id="student-tab-daily" class="hidden soft-card p-4 md:p-5 space-y-4">
         <h3 class="font-bold text-sm md:text-base text-slate-900">ثبت گزارش مطالعه و تست روزانه</h3>
         <form id="studentDailyForm" onsubmit="submitStudentDailyReport(event)" class="space-y-4">
@@ -603,7 +591,6 @@
         </form>
       </section>
 
-      <!-- تب جدید: سابقه گزارش‌های تحصیلی (فقط نمایش - بدون ویرایش یا حذف) -->
       <section id="student-tab-history" class="hidden soft-card p-4 md:p-5 space-y-4">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <h3 class="font-bold text-sm md:text-base text-slate-900">سابقه گزارش‌های تحصیلی ثبت‌شده</h3>
@@ -629,7 +616,6 @@
         </div>
       </section>
 
-      <!-- تب جدید: آزمون‌های ادواری در پنل دانش‌آموز -->
       <section id="student-tab-exams" class="hidden space-y-5">
         <div class="soft-card p-4 md:p-5 space-y-4">
           <h3 class="font-bold text-sm md:text-base text-slate-900">ثبت درصد و گزارش مستمر آزمون ادواری</h3>
@@ -694,7 +680,6 @@
         </div>
       </section>
 
-      <!-- وضعیت تحصیلی -->
       <section id="student-tab-status" class="hidden space-y-5">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
           <div class="soft-card p-4 text-center">
@@ -736,7 +721,6 @@
     const DAYS_OF_WEEK = ["شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"];
     const SESSION_KEY = "mokhtari_study_session_v2";
     const EXAMS_STORAGE_KEY = "mokhtari_periodic_exams_v1";
-    const USERS_OVERRIDE_KEY = "mokhtari_users_override_v1";
 
     let state = {
       currentUser: null,
@@ -751,8 +735,13 @@
 
     function normalizeJalaliDate(val) {
       if (!val) return "";
-      const persianMap = { "۰": "0", "۱": "1", "۲": "2", "۳": "3", "۴": "4", "۵": "5", "۶": "6", "۷": "7", "۸": "8", "۹": "9", "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9" };
-      const ascii = String(val).trim().replace(/[۰-٩٠-٩]/g, ch => persianMap[ch] || ch);
+      const digitMap = {
+        "۰": "0", "۱": "1", "۲": "2", "۳": "3", "۴": "4",
+        "۵": "5", "۶": "6", "۷": "7", "۸": "8", "۹": "9",
+        "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4",
+        "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9"
+      };
+      const ascii = String(val).trim().replace(/[۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥۶٧٨٩]/g, ch => digitMap[ch] || ch);
       const parts = ascii.split(/[\/\-]/).map(p => p.trim()).filter(Boolean);
       if (parts.length === 3) {
         const y = parts[0].padStart(4, "0");
@@ -956,7 +945,6 @@
       if (state.currentUser.role === "student") renderStudentAll();
     }
 
-    // ==================== توابع محاسبه ۲۸ شاخص ====================
     function compute28Metrics({ studentUsernames = [], coachUsernames = [], dateFrom = "", dateTo = "" }) {
       const plans = state.weeklyPlans.filter(p => {
         const matchCoach = coachUsernames.length === 0 || coachUsernames.includes(p.coachUsername);
@@ -976,11 +964,9 @@
       let totalCorrect = 0, totalWrong = 0, totalUnanswered = 0;
       let validBoxesCount = 0;
       const bySubjectMinutes = {};
-      const bySubjectTests = {};
       const byDateMinutes = {};
       const activeDatesSet = new Set();
 
-      // داده‌های برنامه برای شاخص‌های تحقق برنامه (۱۶ تا ۲۸)
       let plannedMinutesTotal = 0;
       let plannedTestsTotal = 0;
       let totalPlanBoxes = 0;
@@ -1039,7 +1025,6 @@
 
           const subj = (row.subject || "سایر").trim();
           bySubjectMinutes[subj] = (bySubjectMinutes[subj] || 0) + min;
-          bySubjectTests[subj] = (bySubjectTests[subj] || 0) + (cor + wrg + unans);
 
           if (!subjectPlanVsActual[subj]) subjectPlanVsActual[subj] = { plannedMin: 0, actualMin: 0 };
           subjectPlanVsActual[subj].actualMin += min;
@@ -1049,28 +1034,17 @@
           dayPlanVsActual[dayKey].actualVol += min + (cor + wrg + unans);
 
           if (status === "completed") {
-            executedBoxes++;
-            fullExecutedBoxes++;
-            coveredPlanBoxes++;
+            executedBoxes++; fullExecutedBoxes++; coveredPlanBoxes++;
           } else if (status === "partial") {
-            executedBoxes++;
-            partialExecutedBoxes++;
-            coveredPlanBoxes++;
+            executedBoxes++; partialExecutedBoxes++; coveredPlanBoxes++;
           } else if (status === "dropped") {
-            droppedBoxes++;
-            coveredPlanBoxes++;
+            droppedBoxes++; coveredPlanBoxes++;
           } else if (status === "shifted") {
-            executedBoxes++;
-            shiftedBoxes++;
-            coveredPlanBoxes++;
+            executedBoxes++; shiftedBoxes++; coveredPlanBoxes++;
           } else if (status === "off_plan") {
             offPlanActivities++;
-          } else {
-            if (min > 0 || tot > 0) {
-              executedBoxes++;
-              fullExecutedBoxes++;
-              coveredPlanBoxes++;
-            }
+          } else if (min > 0 || tot > 0) {
+            executedBoxes++; fullExecutedBoxes++; coveredPlanBoxes++;
           }
         });
       });
@@ -1106,7 +1080,6 @@
         minStudyDay = `${dayEntries[dayEntries.length - 1][0]} (${dayEntries[dayEntries.length - 1][1]} دق)`;
       }
 
-      // استمرار مطالعه: طولانی‌ترین زنجیره روزهای متوالی دارای فعالیت
       const sortedDates = Array.from(activeDatesSet).filter(d => d !== "نامشخص").sort();
       let maxStreak = sortedDates.length > 0 ? 1 : 0;
       let curStreak = sortedDates.length > 0 ? 1 : 0;
@@ -1122,7 +1095,6 @@
         }
       }
 
-      // نوسان حجم مطالعه: انحراف معیار و ضریب تغییرات روزانه
       const dailyValues = Object.values(byDateMinutes);
       let studyStdDev = 0, studyCv = 0;
       if (dailyValues.length > 1) {
@@ -1132,14 +1104,11 @@
         studyCv = mean > 0 ? (studyStdDev / mean) * 100 : 0;
       }
 
-      // شاخص‌های تحقق برنامه (۱۶ تا ۲۸)
-      const actualStudyFromReports = totalStudyMinutes;
-      const timeFulfillment = plannedMinutesTotal > 0 ? (actualStudyFromReports / plannedMinutesTotal) * 100 : 0;
+      const timeFulfillment = plannedMinutesTotal > 0 ? (totalStudyMinutes / plannedMinutesTotal) * 100 : 0;
       const testFulfillment = plannedTestsTotal > 0 ? (totalTestsSolved / plannedTestsTotal) * 100 : 0;
-      const timeDeviation = plannedMinutesTotal > 0 ? ((actualStudyFromReports - plannedMinutesTotal) / plannedMinutesTotal) * 100 : 0;
+      const timeDeviation = plannedMinutesTotal > 0 ? ((totalStudyMinutes - plannedMinutesTotal) / plannedMinutesTotal) * 100 : 0;
       const testDeviation = plannedTestsTotal > 0 ? ((totalTestsSolved - plannedTestsTotal) / plannedTestsTotal) * 100 : 0;
 
-      const baseBoxes = Math.max(totalPlanBoxes, 1);
       const fullExecutionRate = totalPlanBoxes > 0 ? (fullExecutedBoxes / totalPlanBoxes) * 100 : 0;
       const partialExecutionRate = totalPlanBoxes > 0 ? (partialExecutedBoxes / totalPlanBoxes) * 100 : 0;
       const droppedBoxRate = totalPlanBoxes > 0 ? (droppedBoxes / totalPlanBoxes) * 100 : 0;
@@ -1186,8 +1155,7 @@
         coverageRate: Number(coverageRate.toFixed(1)),
         topSubjectDeviation: topSubjectDeviation ? `${topSubjectDeviation.subj} (${topSubjectDeviation.rawDiff >= 0 ? "+" : ""}${topSubjectDeviation.rawDiff} دق)` : "-",
         topDayDeviation: topDayDeviation ? `${topDayDeviation.day} (${topDayDeviation.rawDiff >= 0 ? "+" : ""}${topDayDeviation.rawDiff})` : "-",
-        plansCount: plans.length,
-        baseBoxes
+        plansCount: plans.length
       };
     }
 
@@ -1233,7 +1201,6 @@
       `).join("");
     }
 
-    // ==================== پنل ادمین ====================
     function showAdminTab(tab) {
       ["coaches", "analytics", "students"].forEach(t => {
         document.getElementById(`admin-tab-${t}`).classList.toggle("hidden", t !== tab);
@@ -1434,7 +1401,6 @@
 
       drawChart("adminStudentsWeeklyChart", "line", DAYS_OF_WEEK, datasets);
 
-      // به‌روزرسانی داشبورد ۲۸ شاخص در پنل ادمین
       const targetStudents = selectedStudent !== "ALL"
         ? [selectedStudent]
         : allStudents.filter(s => selectedCoach === "ALL" || s.coachUsername === selectedCoach).map(s => s.username);
@@ -1449,7 +1415,6 @@
         `${selectedCoach === "ALL" ? "همه مربیان" : coaches[0]?.fullName || ""} | ${selectedStudent === "ALL" ? "همه دانش‌آموزان" : selectedStudent}`;
       render28KpiCards("adminKpiCardsGrid", overallMetrics);
 
-      // آمار و گزارش تجمیعی آزمون‌های ادواری در پنل ادمین
       const filteredExams = state.periodicExams.filter(ex => {
         const st = allStudents.find(s => s.username === ex.studentUsername);
         const matchCoach = selectedCoach === "ALL" || (st && st.coachUsername === selectedCoach);
@@ -1492,7 +1457,6 @@
       }).join("") || `<tr><td colspan="5" class="p-4 text-center text-slate-400">آزمون ادواری ثبت نشده است.</td></tr>`;
     }
 
-    // ==================== پنل مربی ====================
     function showCoachTab(tab) {
       ["planner", "history", "reports", "exams", "kpis"].forEach(t => {
         document.getElementById(`coach-tab-${t}`).classList.toggle("hidden", t !== tab);
@@ -1780,7 +1744,6 @@
       box.scrollTop = box.scrollHeight;
     }
 
-    // ==================== پنل دانش‌آموز ====================
     function showStudentTab(tab) {
       ["plan", "daily", "history", "exams", "status"].forEach(t => {
         document.getElementById(`student-tab-${t}`).classList.toggle("hidden", t !== tab);
