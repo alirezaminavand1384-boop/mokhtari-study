@@ -733,6 +733,10 @@
 
     jalaliDatepicker.startWatch({ autoShow: true, autoHide: true, hideAfterChange: true, persianDigits: false });
 
+    function sameUser(a, b) {
+      return String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+    }
+
     function normalizeJalaliDate(val) {
       if (!val) return "";
       const digitMap = {
@@ -843,6 +847,47 @@
       await syncAllData();
     });
 
+    function normalizeWeeklyPlan(p) {
+      if (!p || typeof p !== "object") {
+        return { coachUsername: "", studentUsername: "", weekStartDate: "", rows: [] };
+      }
+      const keys = Object.keys(p);
+      const guessStudent = keys.find(k => String(k).includes("@")) || "";
+      const guessCoach = keys.find(k => String(k).includes("@") && k !== guessStudent) || "";
+      const guessRows = keys.find(k => String(k).trim().startsWith("[")) || "";
+      const guessDate = keys.find(k => String(k).includes("1405") || String(k).includes("GMT")) || "";
+
+      const studentUsername = String(p.studentUsername || p.student_username || guessStudent || "").trim();
+      const coachUsername = String(p.coachUsername || p.coach_username || guessCoach || "").trim();
+      const rawDate = p.weekStartDate || p.week_start_date || p.startDate || guessDate || "";
+      const rawRows = p.rows || p.rowsJson || p.rows_json || p.items || (guessRows ? p[guessRows] : []);
+
+      return {
+        coachUsername,
+        studentUsername,
+        weekStartDate: normalizeJalaliDate(rawDate),
+        rows: safeParseArray(rawRows)
+      };
+    }
+
+    function normalizeDailyReport(r) {
+      if (!r || typeof r !== "object") {
+        return { studentUsername: "", studentName: "", coachUsername: "", jalaliDate: "", rows: [] };
+      }
+      const keys = Object.keys(r);
+      const guessStudent = keys.find(k => String(k).includes("@")) || "";
+      const guessRows = keys.find(k => String(k).trim().startsWith("[")) || "";
+      const rawRows = r.rows || r.rowsJson || r.rows_json || r.items || (guessRows ? r[guessRows] : []);
+
+      return {
+        studentUsername: String(r.studentUsername || r.student_username || guessStudent || "").trim(),
+        studentName: String(r.studentName || r.student_name || r.fullName || "").trim(),
+        coachUsername: String(r.coachUsername || r.coach_username || "").trim(),
+        jalaliDate: normalizeJalaliDate(r.jalaliDate || r.jalali_date || r.date || ""),
+        rows: safeParseArray(rawRows)
+      };
+    }
+
     async function syncAllData() {
       setSyncText("در حال همگام‌سازی اطلاعات...");
       if (!API_URL || API_URL === "YOUR_WEB_APP_URL") {
@@ -854,8 +899,8 @@
         const data = await res.json();
         if (data.status === "success") {
           state.users = data.users || [];
-          state.weeklyPlans = (data.weeklyPlans || []).map(p => ({ ...p, rows: safeParseArray(p.rowsJson) }));
-          state.dailyReports = (data.dailyReports || []).map(r => ({ ...r, rows: safeParseArray(r.rowsJson) }));
+          state.weeklyPlans = (data.weeklyPlans || []).map(normalizeWeeklyPlan);
+          state.dailyReports = (data.dailyReports || []).map(normalizeDailyReport);
           const remoteExams = (data.periodicExams || []).map(ex => ({ ...ex, subjects: safeParseArray(ex.subjectsJson || ex.subjects) }));
           const localExams = loadLocalExams();
           const mergedMap = new Map();
@@ -910,7 +955,7 @@
       const errBox = document.getElementById("loginError");
       errBox.classList.add("hidden");
 
-      if (username === ADMIN_CREDENTIALS.username && password === ADMIN_CREDENTIALS.password) {
+      if (sameUser(username, ADMIN_CREDENTIALS.username) && password === ADMIN_CREDENTIALS.password) {
         openPanelForUser({ role: "admin", username, fullName: "مدیر کل" });
         await syncAllData();
         renderAdminAll();
@@ -918,7 +963,7 @@
       }
 
       if (state.users.length === 0) await syncAllData();
-      const found = state.users.find(u => String(u.username).trim() === username && String(u.password) === password);
+      const found = state.users.find(u => sameUser(u.username, username) && String(u.password) === password);
       if (!found) {
         errBox.textContent = "نام کاربری یا رمز عبور نادرست است.";
         errBox.classList.remove("hidden");
@@ -947,15 +992,15 @@
 
     function compute28Metrics({ studentUsernames = [], coachUsernames = [], dateFrom = "", dateTo = "" }) {
       const plans = state.weeklyPlans.filter(p => {
-        const matchCoach = coachUsernames.length === 0 || coachUsernames.includes(p.coachUsername);
-        const matchStudent = studentUsernames.length === 0 || studentUsernames.includes(p.studentUsername);
+        const matchCoach = coachUsernames.length === 0 || coachUsernames.some(c => sameUser(c, p.coachUsername));
+        const matchStudent = studentUsernames.length === 0 || studentUsernames.some(s => sameUser(s, p.studentUsername));
         const matchDate = isDateInRange(p.weekStartDate, dateFrom, dateTo);
         return matchCoach && matchStudent && matchDate;
       });
 
       const reports = state.dailyReports.filter(r => {
-        const matchStudent = studentUsernames.length === 0 || studentUsernames.includes(r.studentUsername);
-        const matchCoach = coachUsernames.length === 0 || coachUsernames.includes(r.coachUsername);
+        const matchStudent = studentUsernames.length === 0 || studentUsernames.some(s => sameUser(s, r.studentUsername));
+        const matchCoach = coachUsernames.length === 0 || coachUsernames.some(c => sameUser(c, r.coachUsername));
         const matchDate = isDateInRange(r.jalaliDate, dateFrom, dateTo);
         return matchStudent && matchCoach && matchDate;
       });
@@ -1214,8 +1259,8 @@
       const students = state.users.filter(u => u.role === "student");
 
       document.getElementById("adminCoachesTable").innerHTML = coaches.map(c => {
-        const myStudents = students.filter(s => s.coachUsername === c.username);
-        const myPlans = state.weeklyPlans.filter(p => p.coachUsername === c.username);
+        const myStudents = students.filter(s => sameUser(s.coachUsername, c.username));
+        const myPlans = state.weeklyPlans.filter(p => sameUser(p.coachUsername, c.username));
         const metrics = compute28Metrics({ studentUsernames: myStudents.map(s => s.username), coachUsernames: [c.username] });
         return `
           <tr>
@@ -1241,16 +1286,16 @@
       if (prevCoach) document.getElementById("adminAnalyticsCoach").value = prevCoach;
 
       const selectedCoachVal = document.getElementById("adminAnalyticsCoach").value;
-      const filteredStudentsForSelect = students.filter(s => selectedCoachVal === "ALL" || s.coachUsername === selectedCoachVal);
+      const filteredStudentsForSelect = students.filter(s => selectedCoachVal === "ALL" || sameUser(s.coachUsername, selectedCoachVal));
       const prevStudent = document.getElementById("adminAnalyticsStudent").value;
       document.getElementById("adminAnalyticsStudent").innerHTML = `<option value="ALL">همه دانش‌آموزان محدوده</option>` +
         filteredStudentsForSelect.map(s => `<option value="${s.username}">${s.fullName} (${s.username})</option>`).join("");
-      if (prevStudent && filteredStudentsForSelect.some(s => s.username === prevStudent)) {
+      if (prevStudent && filteredStudentsForSelect.some(s => sameUser(s.username, prevStudent))) {
         document.getElementById("adminAnalyticsStudent").value = prevStudent;
       }
 
       document.getElementById("adminStudentsTable").innerHTML = students.map(s => {
-        const coach = coaches.find(c => c.username === s.coachUsername);
+        const coach = coaches.find(c => sameUser(c.username, s.coachUsername));
         return `
           <tr>
             <td class="p-2.5 font-bold">${s.fullName}</td>
@@ -1268,7 +1313,7 @@
     }
 
     function openEditUserModal(username) {
-      const user = state.users.find(u => u.username === username);
+      const user = state.users.find(u => sameUser(u.username, username));
       if (!user) return;
       document.getElementById("editOriginalUsername").value = user.username;
       document.getElementById("editUserRole").value = user.role;
@@ -1303,13 +1348,13 @@
       const password = document.getElementById("editUserPassword").value.trim();
       const coachUsername = role === "student" ? document.getElementById("editUserCoach").value : "";
 
-      const idx = state.users.findIndex(u => u.username === origUsername);
+      const idx = state.users.findIndex(u => sameUser(u.username, origUsername));
       if (idx !== -1) {
         const updated = { ...state.users[idx], fullName, username, password, coachUsername };
         state.users[idx] = updated;
-        if (role === "coach" && origUsername !== username) {
+        if (role === "coach" && !sameUser(origUsername, username)) {
           state.users.forEach(u => {
-            if (u.role === "student" && u.coachUsername === origUsername) u.coachUsername = username;
+            if (u.role === "student" && sameUser(u.coachUsername, origUsername)) u.coachUsername = username;
           });
         }
         renderAdminAll();
@@ -1349,7 +1394,7 @@
     }
 
     async function deleteUser(username) {
-      state.users = state.users.filter(u => u.username !== username);
+      state.users = state.users.filter(u => !sameUser(u.username, username));
       renderAdminAll();
       await postToSheet({ action: "deleteUser", username });
     }
@@ -1361,12 +1406,12 @@
       const dateFrom = document.getElementById("adminDateFrom").value.trim();
       const dateTo = document.getElementById("adminDateTo").value.trim();
 
-      const coaches = state.users.filter(u => u.role === "coach" && (selectedCoach === "ALL" || u.username === selectedCoach));
+      const coaches = state.users.filter(u => u.role === "coach" && (selectedCoach === "ALL" || sameUser(u.username, selectedCoach)));
       const allStudents = state.users.filter(u => u.role === "student");
 
       const labels = coaches.map(c => c.fullName);
       const values = coaches.map(c => {
-        const cStudents = allStudents.filter(s => s.coachUsername === c.username && (selectedStudent === "ALL" || s.username === selectedStudent));
+        const cStudents = allStudents.filter(s => sameUser(s.coachUsername, c.username) && (selectedStudent === "ALL" || sameUser(s.username, selectedStudent)));
         if (metric === "studentsCount") return cStudents.length;
         const m = compute28Metrics({
           studentUsernames: cStudents.map(s => s.username),
@@ -1385,13 +1430,13 @@
       }], maxVal * 1.5);
 
       const targetCoach = selectedCoach !== "ALL" ? selectedCoach : (coaches[0] ? coaches[0].username : "");
-      const coachStudents = allStudents.filter(s => s.coachUsername === targetCoach && (selectedStudent === "ALL" || s.username === selectedStudent));
+      const coachStudents = allStudents.filter(s => sameUser(s.coachUsername, targetCoach) && (selectedStudent === "ALL" || sameUser(s.username, selectedStudent)));
       const colors = ["#2563eb", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4"];
 
       const datasets = coachStudents.map((st, idx) => {
         const dailyHours = DAYS_OF_WEEK.map(day => {
           const sumMinutes = state.dailyReports
-            .filter(r => r.studentUsername === st.username && isDateInRange(r.jalaliDate, dateFrom, dateTo))
+            .filter(r => sameUser(r.studentUsername, st.username) && isDateInRange(r.jalaliDate, dateFrom, dateTo))
             .reduce((acc, rep) => acc + (rep.rows || []).filter(row => !row.day || row.day === day).reduce((s, row) => s + (Number(row.studyTime) || 0), 0), 0);
           return Number((sumMinutes / 60).toFixed(2));
         });
@@ -1403,7 +1448,7 @@
 
       const targetStudents = selectedStudent !== "ALL"
         ? [selectedStudent]
-        : allStudents.filter(s => selectedCoach === "ALL" || s.coachUsername === selectedCoach).map(s => s.username);
+        : allStudents.filter(s => selectedCoach === "ALL" || sameUser(s.coachUsername, selectedCoach)).map(s => s.username);
       const targetCoaches = selectedCoach === "ALL" ? [] : [selectedCoach];
       const overallMetrics = compute28Metrics({
         studentUsernames: targetStudents,
@@ -1416,9 +1461,9 @@
       render28KpiCards("adminKpiCardsGrid", overallMetrics);
 
       const filteredExams = state.periodicExams.filter(ex => {
-        const st = allStudents.find(s => s.username === ex.studentUsername);
-        const matchCoach = selectedCoach === "ALL" || (st && st.coachUsername === selectedCoach);
-        const matchStudent = selectedStudent === "ALL" || ex.studentUsername === selectedStudent;
+        const st = allStudents.find(s => sameUser(s.username, ex.studentUsername));
+        const matchCoach = selectedCoach === "ALL" || (st && sameUser(st.coachUsername, selectedCoach));
+        const matchStudent = selectedStudent === "ALL" || sameUser(ex.studentUsername, selectedStudent);
         const matchDate = isDateInRange(ex.jalaliDate, dateFrom, dateTo);
         return matchCoach && matchStudent && matchDate;
       });
@@ -1442,8 +1487,8 @@
       }], Math.max(10, ...examSubjAvgs) * 1.5);
 
       document.getElementById("adminExamsAggregateTable").innerHTML = filteredExams.map(ex => {
-        const st = allStudents.find(s => s.username === ex.studentUsername);
-        const coach = coaches.find(c => c.username === st?.coachUsername) || state.users.find(u => u.username === st?.coachUsername);
+        const st = allStudents.find(s => sameUser(s.username, ex.studentUsername));
+        const coach = coaches.find(c => sameUser(c.username, st?.coachUsername)) || state.users.find(u => sameUser(u.username, st?.coachUsername));
         const subs = ex.subjects || [];
         const avgPct = subs.length > 0 ? (subs.reduce((a, b) => a + (Number(b.percent) || 0), 0) / subs.length).toFixed(1) : "0";
         return `
@@ -1469,21 +1514,21 @@
     }
 
     function renderCoachAll() {
-      const myStudents = state.users.filter(u => u.role === "student" && u.coachUsername === state.currentUser.username);
+      const myStudents = state.users.filter(u => u.role === "student" && sameUser(u.coachUsername, state.currentUser.username));
       const studentOptions = myStudents.map(s => `<option value="${s.username}">${s.username} — ${s.fullName}</option>`).join("");
 
       const prevPlanSt = document.getElementById("planStudentSelect").value;
       document.getElementById("planStudentSelect").innerHTML = myStudents.map(s => `<option value="${s.username}">${s.username}</option>`).join("");
-      if (prevPlanSt && myStudents.some(s => s.username === prevPlanSt)) document.getElementById("planStudentSelect").value = prevPlanSt;
+      if (prevPlanSt && myStudents.some(s => sameUser(s.username, prevPlanSt))) document.getElementById("planStudentSelect").value = prevPlanSt;
       updatePlanRealName();
 
       const prevAiSt = document.getElementById("aiStudentSelect").value;
       document.getElementById("aiStudentSelect").innerHTML = studentOptions || `<option value="">دانش‌آموزی ثبت نشده</option>`;
-      if (prevAiSt && myStudents.some(s => s.username === prevAiSt)) document.getElementById("aiStudentSelect").value = prevAiSt;
+      if (prevAiSt && myStudents.some(s => sameUser(s.username, prevAiSt))) document.getElementById("aiStudentSelect").value = prevAiSt;
 
       const prevHistSt = document.getElementById("historyStudentSelect").value;
       document.getElementById("historyStudentSelect").innerHTML = myStudents.map(s => `<option value="${s.username}">${s.username}</option>`).join("");
-      if (prevHistSt && myStudents.some(s => s.username === prevHistSt)) document.getElementById("historyStudentSelect").value = prevHistSt;
+      if (prevHistSt && myStudents.some(s => sameUser(s.username, prevHistSt))) document.getElementById("historyStudentSelect").value = prevHistSt;
 
       const prevRepSt = document.getElementById("coachReportStudentFilter").value;
       document.getElementById("coachReportStudentFilter").innerHTML = `<option value="ALL">همه دانش‌آموزان من</option>` +
@@ -1492,7 +1537,7 @@
 
       const prevExamSt = document.getElementById("coachExamStudentSelect").value;
       document.getElementById("coachExamStudentSelect").innerHTML = studentOptions || `<option value="">دانش‌آموزی ثبت نشده</option>`;
-      if (prevExamSt && myStudents.some(s => s.username === prevExamSt)) document.getElementById("coachExamStudentSelect").value = prevExamSt;
+      if (prevExamSt && myStudents.some(s => sameUser(s.username, prevExamSt))) document.getElementById("coachExamStudentSelect").value = prevExamSt;
 
       const prevKpiSt = document.getElementById("coachKpiStudentSelect").value;
       document.getElementById("coachKpiStudentSelect").innerHTML = `<option value="ALL">همه دانش‌آموزان من</option>` +
@@ -1507,7 +1552,7 @@
 
     function updatePlanRealName() {
       const uname = document.getElementById("planStudentSelect").value;
-      const st = state.users.find(u => u.username === uname);
+      const st = state.users.find(u => sameUser(u.username, uname));
       document.getElementById("planStudentRealName").textContent = st ? `نام دانش‌آموز: ${st.fullName}` : "";
     }
 
@@ -1573,9 +1618,9 @@
 
     function renderCoachHistory() {
       const uname = document.getElementById("historyStudentSelect").value;
-      const st = state.users.find(u => u.username === uname);
+      const st = state.users.find(u => sameUser(u.username, uname));
       document.getElementById("historyRealNameBox").textContent = st ? st.fullName : "-";
-      const plans = state.weeklyPlans.filter(p => String(p.studentUsername).trim() === String(uname).trim());
+      const plans = state.weeklyPlans.filter(p => sameUser(p.studentUsername, uname));
       document.getElementById("coachHistoryTable").innerHTML = plans.map(p => {
         const rows = p.rows || [];
         return `
@@ -1608,23 +1653,24 @@
     }
 
     function renderCoachReports() {
-      const myStudentUsernames = state.users.filter(u => u.coachUsername === state.currentUser.username).map(u => u.username);
+      const myStudentUsernames = state.users.filter(u => sameUser(u.coachUsername, state.currentUser.username)).map(u => u.username);
       const selectedStudent = document.getElementById("coachReportStudentFilter").value;
       const dateFrom = document.getElementById("coachReportDateFrom").value.trim();
       const dateTo = document.getElementById("coachReportDateTo").value.trim();
 
-      const matching = state.dailyReports.filter(r =>
-        (myStudentUsernames.includes(r.studentUsername) || r.coachUsername === state.currentUser.username) &&
-        (selectedStudent === "ALL" || r.studentUsername === selectedStudent) &&
-        isDateInRange(r.jalaliDate, dateFrom, dateTo)
-      );
+      const matching = state.dailyReports.filter(r => {
+        const isMine = myStudentUsernames.some(u => sameUser(u, r.studentUsername)) || sameUser(r.coachUsername, state.currentUser.username);
+        const matchStudent = selectedStudent === "ALL" || sameUser(r.studentUsername, selectedStudent);
+        const matchDate = isDateInRange(r.jalaliDate, dateFrom, dateTo);
+        return isMine && matchStudent && matchDate;
+      });
 
       const flatRows = [];
       const subjectTotals = {};
       const statusLabels = { completed: "کامل", partial: "ناقص", dropped: "حذف‌شده", shifted: "جابه‌جا‌شده", off_plan: "خارج از برنامه" };
 
       matching.forEach(rep => {
-        const st = state.users.find(u => u.username === rep.studentUsername);
+        const st = state.users.find(u => sameUser(u.username, rep.studentUsername));
         const stName = st ? st.fullName : (rep.studentName || rep.studentUsername);
         (rep.rows || []).forEach(row => {
           flatRows.push({ ...row, stName, date: rep.jalaliDate });
@@ -1661,10 +1707,10 @@
 
     function renderCoachExams() {
       const uname = document.getElementById("coachExamStudentSelect").value;
-      const st = state.users.find(u => u.username === uname);
+      const st = state.users.find(u => sameUser(u.username, uname));
       document.getElementById("coachExamStudentName").textContent = st ? st.fullName : "-";
 
-      const exams = state.periodicExams.filter(ex => ex.studentUsername === uname);
+      const exams = state.periodicExams.filter(ex => sameUser(ex.studentUsername, uname));
       const allSubjects = Array.from(new Set(exams.flatMap(ex => (ex.subjects || []).map(s => (s.subject || "").trim()).filter(Boolean))));
       const colors = ["#2563eb", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4"];
 
@@ -1699,7 +1745,7 @@
     }
 
     function renderCoachKpis() {
-      const myStudents = state.users.filter(u => u.role === "student" && u.coachUsername === state.currentUser.username);
+      const myStudents = state.users.filter(u => u.role === "student" && sameUser(u.coachUsername, state.currentUser.username));
       const selectedStudent = document.getElementById("coachKpiStudentSelect").value;
       const dateFrom = document.getElementById("coachKpiDateFrom").value.trim();
       const dateTo = document.getElementById("coachKpiDateTo").value.trim();
@@ -1720,13 +1766,13 @@
       const q = input.value.trim();
       if (!q) return;
       const studentUsername = document.getElementById("aiStudentSelect").value;
-      const st = state.users.find(u => u.username === studentUsername);
+      const st = state.users.find(u => sameUser(u.username, studentUsername));
       const box = document.getElementById("aiChatBox");
       box.innerHTML += `<div class="bg-slate-200/80 text-slate-900 p-2.5 rounded-xl mr-6">${q}</div>`;
       input.value = "";
 
       const m = compute28Metrics({ studentUsernames: studentUsername ? [studentUsername] : [] });
-      const stExams = state.periodicExams.filter(ex => ex.studentUsername === studentUsername);
+      const stExams = state.periodicExams.filter(ex => sameUser(ex.studentUsername, studentUsername));
       const lastExam = stExams[stExams.length - 1];
       const examSummary = lastExam
         ? `آخرین آزمون (${lastExam.examTitle} در ${lastExam.jalaliDate}): ${(lastExam.subjects || []).map(s => `${s.subject} ${s.percent}%`).join("، ")}.`
@@ -1762,7 +1808,7 @@
     }
 
     function renderStudentLatestPlan() {
-      const myPlans = state.weeklyPlans.filter(p => String(p.studentUsername).trim() === String(state.currentUser.username).trim());
+      const myPlans = state.weeklyPlans.filter(p => sameUser(p.studentUsername, state.currentUser.username));
       const latest = myPlans[myPlans.length - 1];
       const tbody = document.getElementById("studentPlanTable");
       const meta = document.getElementById("studentPlanMeta");
@@ -1868,7 +1914,7 @@
     }
 
     function renderStudentHistory() {
-      const myReports = state.dailyReports.filter(r => String(r.studentUsername).trim() === String(state.currentUser.username).trim());
+      const myReports = state.dailyReports.filter(r => sameUser(r.studentUsername, state.currentUser.username));
       const statusLabels = { completed: "اجرای کامل", partial: "اجرای ناقص", dropped: "حذف‌شده", shifted: "جابه‌جا‌شده", off_plan: "خارج از برنامه" };
       const flat = [];
       myReports.forEach(rep => {
@@ -1951,7 +1997,7 @@
     }
 
     function renderStudentExams() {
-      const myExams = state.periodicExams.filter(ex => ex.studentUsername === state.currentUser.username);
+      const myExams = state.periodicExams.filter(ex => sameUser(ex.studentUsername, state.currentUser.username));
       document.getElementById("studentExamsTable").innerHTML = myExams.map(ex => {
         const subsText = (ex.subjects || []).map(s => `${s.subject}: ${s.percent}%`).join(" | ") || "-";
         return `
@@ -1972,7 +2018,7 @@
       document.getElementById("stAccuracy").textContent = `${m.accuracyRate}%`;
 
       const bySubject = {};
-      const myReports = state.dailyReports.filter(r => String(r.studentUsername).trim() === String(state.currentUser.username).trim());
+      const myReports = state.dailyReports.filter(r => sameUser(r.studentUsername, state.currentUser.username));
       myReports.forEach(rep => (rep.rows || []).forEach(row => {
         const s = row.subject || "عمومی";
         if (!bySubject[s]) bySubject[s] = { time: 0, tests: 0, correct: 0 };
