@@ -27,6 +27,24 @@
       border-radius: 16px;
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
     }
+    .nav-tab-btn {
+      transition: all 0.18s ease;
+    }
+    .nav-tab-inactive {
+      background-color: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+    }
+    .nav-tab-inactive:hover {
+      background-color: #334155;
+      color: #ffffff;
+    }
+    .nav-tab-active-blue {
+      background-color: #2563eb;
+      color: #ffffff;
+      border: 1px solid #3b82f6;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+    }
   </style>
 </head>
 <body class="text-slate-800">
@@ -45,16 +63,50 @@
       <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-3.5">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">نام کاربری</label>
-          <input type="text" id="loginUsername" required autocomplete="off" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition" />
+          <input type="text" id="loginUsername" required autocomplete="off" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">رمز عبور</label>
-          <input type="password" id="loginPassword" required autocomplete="off" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition" />
+          <input type="password" id="loginPassword" required autocomplete="off" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition" />
         </div>
         <div id="loginError" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 p-2.5 rounded-xl text-center"></div>
-        <button type="submit" id="loginBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold py-2.5 rounded-xl transition">
+        <button type="submit" id="loginBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold py-2.5 rounded-xl transition">
           ورود به حساب
         </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== مودال ویرایش کاربر در پنل ادمین ==================== -->
+  <div id="editUserModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="soft-card w-full max-w-md p-5 space-y-4">
+      <div class="flex justify-between items-center border-b pb-2.5">
+        <h3 id="editUserModalTitle" class="font-bold text-sm text-slate-900">ویرایش اطلاعات کاربر</h3>
+        <button type="button" onclick="closeEditUserModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">×</button>
+      </div>
+      <form onsubmit="submitEditUser(event)" class="space-y-3">
+        <input type="hidden" id="editOriginalUsername" />
+        <input type="hidden" id="editUserRole" />
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">نام</label>
+          <input type="text" id="editUserFullName" required class="w-full p-2.5 border border-slate-200 rounded-xl text-xs md:text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">نام کاربری</label>
+          <input type="text" id="editUserUsername" required class="w-full p-2.5 border border-slate-200 rounded-xl text-xs md:text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">رمز عبور</label>
+          <input type="text" id="editUserPassword" required class="w-full p-2.5 border border-slate-200 rounded-xl text-xs md:text-sm" />
+        </div>
+        <div id="editCoachSelectWrap" class="hidden">
+          <label class="block text-xs font-bold text-slate-700 mb-1">مربی مربوطه</label>
+          <select id="editUserCoach" class="w-full p-2.5 border border-slate-200 rounded-xl bg-white text-xs md:text-sm"></select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeEditUserModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">انصراف</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">ذخیره تغییرات</button>
+        </div>
       </form>
     </div>
   </div>
@@ -66,15 +118,16 @@
         <h2 class="text-base md:text-lg font-bold">پنل مدیریت کل</h2>
         <p id="adminSyncStatus" class="text-[11px] text-slate-300">آماده</p>
       </div>
-      <div class="flex flex-wrap gap-1.5">
-        <button onclick="showAdminTab('coaches')" class="bg-indigo-600 px-3 py-1.5 rounded-lg text-xs font-bold">مربیان و برنامه‌ها</button>
-        <button onclick="showAdminTab('analytics')" class="bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold">تحلیل و نمودار</button>
-        <button onclick="showAdminTab('students')" class="bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold">دانش‌آموزان</button>
+      <div class="flex flex-wrap gap-1.5" id="adminNavButtons">
+        <button data-tab="coaches" onclick="showAdminTab('coaches')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">مربیان و برنامه‌ها</button>
+        <button data-tab="analytics" onclick="showAdminTab('analytics')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">تحلیل و نمودار</button>
+        <button data-tab="students" onclick="showAdminTab('students')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">دانش‌آموزان</button>
         <button onclick="logout()" class="bg-rose-600 hover:bg-rose-700 px-3 py-1.5 rounded-lg text-xs font-bold">خروج</button>
       </div>
     </header>
 
     <main class="flex-1 max-w-7xl w-full mx-auto p-3 md:p-5 space-y-5">
+      <!-- تب مربیان -->
       <section id="admin-tab-coaches" class="space-y-5">
         <div class="soft-card p-4 md:p-5">
           <h3 class="font-bold text-sm mb-3 text-slate-800">افزودن حساب مربی جدید</h3>
@@ -87,7 +140,7 @@
         </div>
 
         <div class="soft-card p-4 md:p-5">
-          <h3 class="font-bold text-sm mb-3 text-slate-800">وضعیت برنامه‌های هفتگی مربیان</h3>
+          <h3 class="font-bold text-sm mb-3 text-slate-800">وضعیت برنامه‌های هفتگی و عملکرد مربیان</h3>
           <div class="overflow-x-auto">
             <table class="w-full text-xs md:text-sm text-right">
               <thead class="bg-slate-50 text-slate-600 font-bold border-b">
@@ -97,6 +150,7 @@
                   <th class="p-2.5">رمز عبور</th>
                   <th class="p-2.5">دانش‌آموز</th>
                   <th class="p-2.5">برنامه هفتگی</th>
+                  <th class="p-2.5">نرخ تحقق زمانی</th>
                   <th class="p-2.5">عملیات</th>
                 </tr>
               </thead>
@@ -106,50 +160,115 @@
         </div>
       </section>
 
+      <!-- تب تحلیل و نمودار (۲۸ شاخص + آزمون ادواری تجمیعی) -->
       <section id="admin-tab-analytics" class="hidden space-y-5">
-        <div class="soft-card p-4 md:p-5 grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div class="soft-card p-4 md:p-5 grid grid-cols-1 md:grid-cols-5 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">انتخاب مربی</label>
             <select id="adminAnalyticsCoach" onchange="renderAdminAnalytics()" class="w-full p-2.5 border border-slate-200 rounded-xl bg-white text-xs md:text-sm"></select>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">شاخص نمودار اول</label>
+            <label class="block text-xs font-bold text-slate-600 mb-1">دانش‌آموز (اختیاری - کل اگر همه)</label>
+            <select id="adminAnalyticsStudent" onchange="renderAdminAnalytics()" class="w-full p-2.5 border border-slate-200 rounded-xl bg-white text-xs md:text-sm">
+              <option value="ALL">همه دانش‌آموزان محدوده</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">شاخص نمودار ستونی</label>
             <select id="adminMetricFilter" onchange="renderAdminAnalytics()" class="w-full p-2.5 border border-slate-200 rounded-xl bg-white text-xs md:text-sm">
-              <option value="plansCount">تعداد برنامه‌های درسی ثبت‌شده</option>
               <option value="studentsCount">تعداد دانش‌آموزان تحت پوشش</option>
+              <option value="plansCount">تعداد برنامه‌های درسی ثبت‌شده</option>
+              <option value="totalStudyMinutes">۱. مجموع زمان مطالعه (دقیقه)</option>
+              <option value="avgDailyStudy">۲. میانگین زمان مطالعه روزانه (دقیقه)</option>
+              <option value="totalTestsSolved">۴. تعداد تست حل‌شده</option>
+              <option value="correctRate">۵. درصد پاسخ صحیح (٪)</option>
+              <option value="accuracyRate">۶. دقت پاسخ‌گویی (٪)</option>
+              <option value="wrongRate">۷. نرخ پاسخ غلط (٪)</option>
+              <option value="unansweredRate">۸. نرخ تست نزده (٪)</option>
+              <option value="testProductivity">۹. بهره‌وری تستی (تست/ساعت)</option>
+              <option value="correctEfficiency">۱۰. بازده صحیح مطالعه (صحیح/ساعت)</option>
+              <option value="avgBoxTime">۱۱. میانگین زمان هر باکس (دقیقه)</option>
+              <option value="activeDays">۱۳. روزهای فعال مطالعاتی</option>
+              <option value="streakDays">۱۴. استمرار مطالعه (بیشترین زنجیره)</option>
+              <option value="studyStdDev">۱۵. نوسان مطالعه - انحراف معیار (دقیقه)</option>
+              <option value="timeFulfillment">۱۶. نرخ تحقق زمانی برنامه (٪)</option>
+              <option value="testFulfillment">۱۷. نرخ تحقق تستی برنامه (٪)</option>
+              <option value="timeDeviation">۱۸. انحراف زمانی برنامه (٪)</option>
+              <option value="testDeviation">۱۹. انحراف تعداد تست (٪)</option>
+              <option value="executedBoxes">۲۰. تعداد باکس‌های اجراشده</option>
+              <option value="fullExecutionRate">۲۱. نرخ اجرای کامل باکس‌ها (٪)</option>
+              <option value="partialExecutionRate">۲۲. نرخ اجرای ناقص (٪)</option>
+              <option value="droppedBoxRate">۲۳. نرخ حذف باکس‌ها (٪)</option>
+              <option value="shiftedBoxRate">۲۴. نرخ جابه‌جایی باکس‌ها (٪)</option>
+              <option value="offPlanRate">۲۵. نرخ فعالیت خارج از برنامه (٪)</option>
+              <option value="coverageRate">۲۶. نرخ پوشش برنامه (٪)</option>
             </select>
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">از تاریخ (شمسی)</label>
-            <input type="text" id="adminDateFrom" data-jdp onchange="renderAdminAnalytics()" class="w-full p-2.5 border border-slate-200 rounded-xl text-xs md:text-sm" />
+            <input type="text" id="adminDateFrom" data-jdp onchange="renderAdminAnalytics()" placeholder="اختیاری" class="w-full p-2.5 border border-slate-200 rounded-xl text-xs md:text-sm" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">تا تاریخ (شمسی)</label>
-            <input type="text" id="adminDateTo" data-jdp onchange="renderAdminAnalytics()" class="w-full p-2.5 border border-slate-200 rounded-xl text-xs md:text-sm" />
+            <input type="text" id="adminDateTo" data-jdp onchange="renderAdminAnalytics()" placeholder="اختیاری" class="w-full p-2.5 border border-slate-200 rounded-xl text-xs md:text-sm" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div class="soft-card p-4 md:p-5">
-            <h4 class="font-bold text-xs md:text-sm mb-3 text-slate-800">نمودار شاخص مربی در بازه زمانی</h4>
-            <canvas id="adminMetricChart" height="175"></canvas>
+            <h4 class="font-bold text-xs md:text-sm mb-3 text-slate-800">نمودار شاخص انتخاب‌شده (سقف ۱.۵ برابر مقدار)</h4>
+            <canvas id="adminMetricChart" height="180"></canvas>
           </div>
           <div class="soft-card p-4 md:p-5">
             <h4 class="font-bold text-xs md:text-sm mb-3 text-slate-800">نرخ مطالعه روزانه دانش‌آموزان در هفته (ساعت)</h4>
-            <canvas id="adminStudentsWeeklyChart" height="175"></canvas>
+            <canvas id="adminStudentsWeeklyChart" height="180"></canvas>
+          </div>
+        </div>
+
+        <!-- داشبورد کامل ۲۸ شاخص آماری (تجمیعی + تفکیک مربیان) -->
+        <div class="soft-card p-4 md:p-5 space-y-4">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <h4 class="font-bold text-sm text-slate-900">گزارش جامع ۲۸ شاخص آماری (عملکرد دانش‌آموز و تحقق برنامه)</h4>
+            <span id="adminKpiScopeBadge" class="text-xs bg-blue-50 text-blue-700 px-3 py-1 rounded-lg font-bold">محدوده کل</span>
+          </div>
+          <div id="adminKpiCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+        </div>
+
+        <!-- گزارش و آمار تجمیعی آزمون‌های ادواری در پنل ادمین -->
+        <div class="soft-card p-4 md:p-5 space-y-4">
+          <h4 class="font-bold text-sm text-slate-900">آمار و گزارش تجمیعی آزمون‌های ادواری کل سامانه</h4>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div>
+              <canvas id="adminExamsAggregateChart" height="175"></canvas>
+            </div>
+            <div class="overflow-x-auto max-h-72">
+              <table class="w-full text-xs text-right">
+                <thead class="bg-slate-50 text-slate-600 font-bold border-b">
+                  <tr>
+                    <th class="p-2">دانش‌آموز</th>
+                    <th class="p-2">مربی</th>
+                    <th class="p-2">آزمون</th>
+                    <th class="p-2">تاریخ</th>
+                    <th class="p-2">میانگین درصد</th>
+                  </tr>
+                </thead>
+                <tbody id="adminExamsAggregateTable" class="divide-y"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
 
+      <!-- تب دانش‌آموزان -->
       <section id="admin-tab-students" class="hidden space-y-5">
         <div class="soft-card p-4 md:p-5">
           <h3 class="font-bold text-sm mb-3 text-slate-800">افزودن پنل دانش‌آموز جدید</h3>
           <form onsubmit="createStudent(event)" class="grid grid-cols-1 md:grid-cols-5 gap-2.5">
-            <input type="text" id="newStudentName" required placeholder="نام واقعی دانش‌آموز" class="p-2.5 border border-slate-200 rounded-xl text-xs md:text-sm" />
+            <input type="text" id="newStudentName" required placeholder="نام دانش‌آموز" class="p-2.5 border border-slate-200 rounded-xl text-xs md:text-sm" />
             <input type="text" id="newStudentUser" required placeholder="نام کاربری یکتا" class="p-2.5 border border-slate-200 rounded-xl text-xs md:text-sm" />
             <input type="text" id="newStudentPass" required placeholder="رمز عبور" class="p-2.5 border border-slate-200 rounded-xl text-xs md:text-sm" />
             <select id="newStudentCoach" required class="p-2.5 border border-slate-200 rounded-xl bg-white text-xs md:text-sm"></select>
-            <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl py-2.5 text-xs md:text-sm">ثبت دانش‌آموز</button>
+            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl py-2.5 text-xs md:text-sm">ثبت دانش‌آموز</button>
           </form>
         </div>
 
@@ -176,20 +295,23 @@
 
   <!-- ==================== پنل مربی ==================== -->
   <div id="coachPanel" class="hidden min-h-screen flex flex-col bg-slate-50/60">
-    <header class="bg-indigo-700 text-white px-4 md:px-6 py-3.5 flex flex-wrap justify-between items-center gap-3">
+    <header class="bg-slate-900 text-white px-4 md:px-6 py-3.5 flex flex-wrap justify-between items-center gap-3">
       <div>
         <h2 id="coachWelcome" class="text-base md:text-lg font-bold">پنل مربی</h2>
-        <p id="coachSyncStatus" class="text-[11px] text-indigo-200">همگام‌سازی آماده</p>
+        <p id="coachSyncStatus" class="text-[11px] text-slate-300">همگام‌سازی آماده</p>
       </div>
-      <div class="flex flex-wrap gap-1.5">
-        <button onclick="showCoachTab('planner')" class="bg-white text-indigo-700 px-3 py-1.5 rounded-lg text-xs font-bold">برنامه هفتگی + هوش مصنوعی</button>
-        <button onclick="showCoachTab('history')" class="bg-indigo-800 hover:bg-indigo-900 px-3 py-1.5 rounded-lg text-xs font-bold">سابقه و نمودار رشد</button>
-        <button onclick="showCoachTab('reports')" class="bg-indigo-800 hover:bg-indigo-900 px-3 py-1.5 rounded-lg text-xs font-bold">گزارش‌های روزانه</button>
+      <div class="flex flex-wrap gap-1.5" id="coachNavButtons">
+        <button data-tab="planner" onclick="showCoachTab('planner')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">برنامه هفتگی + هوش مصنوعی</button>
+        <button data-tab="history" onclick="showCoachTab('history')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">سابقه و نمودار رشد</button>
+        <button data-tab="reports" onclick="showCoachTab('reports')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">گزارش‌های روزانه</button>
+        <button data-tab="exams" onclick="showCoachTab('exams')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">آزمون‌های ادواری</button>
+        <button data-tab="kpis" onclick="showCoachTab('kpis')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">۲۸ شاخص آماری</button>
         <button onclick="logout()" class="bg-rose-600 hover:bg-rose-700 px-3 py-1.5 rounded-lg text-xs font-bold">خروج</button>
       </div>
     </header>
 
     <main class="flex-1 max-w-7xl w-full mx-auto p-3 md:p-5 space-y-5">
+      <!-- تب برنامه هفتگی + هوش مصنوعی -->
       <section id="coach-tab-planner" class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div class="lg:col-span-2 soft-card p-4 md:p-5 space-y-4">
           <h3 class="font-bold text-sm md:text-base text-slate-900">تدوین برنامه درسی هفتگی</h3>
@@ -198,7 +320,7 @@
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">نام کاربری دانش‌آموز *</label>
               <select id="planStudentSelect" onchange="updatePlanRealName()" required class="w-full p-2 border border-slate-200 rounded-xl bg-white text-xs md:text-sm"></select>
-              <p id="planStudentRealName" class="text-xs text-indigo-700 font-bold mt-1"></p>
+              <p id="planStudentRealName" class="text-xs text-blue-700 font-bold mt-1"></p>
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">تاریخ اولین روز هفته (شمسی) *</label>
@@ -225,7 +347,7 @@
 
           <div class="flex flex-wrap justify-between items-center gap-2">
             <button type="button" onclick="addPlanRow()" class="bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 px-3.5 py-2 rounded-xl text-xs font-bold">+ افزودن ردیف</button>
-            <button type="button" onclick="saveWeeklyPlan()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl text-xs font-bold">ارسال برنامه هفتگی</button>
+            <button type="button" onclick="saveWeeklyPlan()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-xl text-xs font-bold">ارسال برنامه هفتگی</button>
           </div>
           <div id="planStatusMsg" class="hidden text-xs font-bold p-3 rounded-xl text-center"></div>
         </div>
@@ -233,20 +355,25 @@
         <div class="soft-card p-4 md:p-5 flex flex-col justify-between">
           <div>
             <h3 class="font-bold text-sm md:text-base text-slate-900 mb-1">دستیار هوش مصنوعی مربی</h3>
-            <p class="text-xs text-slate-500 mb-3">مشاوره برنامه‌ریزی و تحلیل عملکرد</p>
-            <div id="aiChatBox" class="h-64 overflow-y-auto bg-slate-50 border border-slate-200/70 rounded-xl p-3 space-y-2.5 text-xs mb-3">
-              <div class="bg-indigo-50 text-indigo-900 p-2.5 rounded-xl border border-indigo-100">
-                سلام مربی! چطور می‌توانم در طراحی برنامه درسی یا تحلیل عملکرد کمک کنم؟
+            <p class="text-xs text-slate-500 mb-2">تحلیل واقعی بر اساس گزارش‌ها، برنامه و آزمون‌های دانش‌آموز</p>
+            <div class="mb-2.5">
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">انتخاب دانش‌آموز برای تحلیل:</label>
+              <select id="aiStudentSelect" class="w-full p-2 border border-slate-200 rounded-xl bg-white text-xs"></select>
+            </div>
+            <div id="aiChatBox" class="h-56 overflow-y-auto bg-slate-50 border border-slate-200/70 rounded-xl p-3 space-y-2.5 text-xs mb-3">
+              <div class="bg-blue-50 text-blue-950 p-2.5 rounded-xl border border-blue-100">
+                سلام مربی! دانش‌آموز مورد نظر را انتخاب کنید و درباره درصدها، زمان مطالعه، تحقق برنامه یا آزمون‌های ادواری بپرسید تا بر اساس داده‌های واقعی او پاسخ دهم.
               </div>
             </div>
           </div>
           <form onsubmit="askCoachAI(event)" class="flex gap-2">
-            <input type="text" id="aiInput" required placeholder="سوال خود را بنویسید..." class="flex-1 p-2.5 border border-slate-200 rounded-xl text-xs outline-none focus:border-indigo-500" />
-            <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2.5 rounded-xl text-xs font-bold">ارسال</button>
+            <input type="text" id="aiInput" required placeholder="سوال خود را بنویسید..." class="flex-1 p-2.5 border border-slate-200 rounded-xl text-xs outline-none focus:border-blue-500" />
+            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2.5 rounded-xl text-xs font-bold">ارسال</button>
           </form>
         </div>
       </section>
 
+      <!-- تب سابقه و نمودار رشد -->
       <section id="coach-tab-history" class="hidden space-y-5">
         <div class="soft-card p-4 md:p-5 flex flex-wrap items-center justify-between gap-3">
           <div class="flex-1 min-w-[200px]">
@@ -254,7 +381,7 @@
             <select id="historyStudentSelect" onchange="renderCoachHistory()" class="w-full p-2 border border-slate-200 rounded-xl bg-white text-xs md:text-sm"></select>
           </div>
           <div class="bg-slate-50 border border-slate-200 px-4 py-2 rounded-xl">
-            <span class="text-[11px] text-slate-500 block">نام واقعی دانش‌آموز:</span>
+            <span class="text-[11px] text-slate-500 block">نام دانش‌آموز:</span>
             <strong id="historyRealNameBox" class="text-sm text-slate-900">-</strong>
           </div>
           <div class="min-w-[170px]">
@@ -290,6 +417,7 @@
         </div>
       </section>
 
+      <!-- تب گزارش‌های روزانه -->
       <section id="coach-tab-reports" class="hidden space-y-5">
         <div class="soft-card p-4 md:p-5 flex flex-wrap items-end gap-3">
           <div class="flex-1 min-w-[200px]">
@@ -299,9 +427,14 @@
             </select>
           </div>
           <div class="min-w-[170px]">
-            <label class="block text-xs font-bold text-slate-600 mb-1">فیلتر تاریخ (شمسی)</label>
-            <input type="text" id="coachReportDateFilter" data-jdp onchange="renderCoachReports()" class="w-full p-2 border border-slate-200 rounded-xl text-xs md:text-sm" />
+            <label class="block text-xs font-bold text-slate-600 mb-1">از تاریخ (شمسی - اختیاری)</label>
+            <input type="text" id="coachReportDateFrom" data-jdp onchange="renderCoachReports()" placeholder="همه از ابتدا" class="w-full p-2 border border-slate-200 rounded-xl text-xs md:text-sm" />
           </div>
+          <div class="min-w-[170px]">
+            <label class="block text-xs font-bold text-slate-600 mb-1">تا تاریخ (شمسی - اختیاری)</label>
+            <input type="text" id="coachReportDateTo" data-jdp onchange="renderCoachReports()" placeholder="تا امروز" class="w-full p-2 border border-slate-200 rounded-xl text-xs md:text-sm" />
+          </div>
+          <button type="button" onclick="clearCoachReportDates()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">پاک کردن تاریخ</button>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -320,6 +453,7 @@
                     <th class="p-2">درست</th>
                     <th class="p-2">غلط</th>
                     <th class="p-2">نزده</th>
+                    <th class="p-2">وضعیت باکس</th>
                   </tr>
                 </thead>
                 <tbody id="coachReportsTable" class="divide-y"></tbody>
@@ -327,34 +461,95 @@
             </div>
           </div>
           <div class="soft-card p-4 md:p-5">
-            <h4 class="font-bold text-xs md:text-sm mb-3">نمودار عملکرد تستی به تفکیک درس</h4>
+            <h4 class="font-bold text-xs md:text-sm mb-3">نمودار عملکرد تستی به تفکیک درس (سقف ۱.۵ برابر)</h4>
             <canvas id="coachReportsChart" height="185"></canvas>
           </div>
         </div>
+      </section>
+
+      <!-- تب آزمون‌های ادواری در پنل مربی -->
+      <section id="coach-tab-exams" class="hidden space-y-5">
+        <div class="soft-card p-4 md:p-5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex-1 min-w-[220px]">
+            <label class="block text-xs font-bold text-slate-600 mb-1">انتخاب دانش‌آموز برای بررسی آزمون‌های ادواری</label>
+            <select id="coachExamStudentSelect" onchange="renderCoachExams()" class="w-full p-2 border border-slate-200 rounded-xl bg-white text-xs md:text-sm"></select>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 px-4 py-2 rounded-xl">
+            <span class="text-[11px] text-slate-500 block">نام دانش‌آموز:</span>
+            <strong id="coachExamStudentName" class="text-sm text-slate-900">-</strong>
+          </div>
+        </div>
+
+        <div class="soft-card p-4 md:p-5">
+          <h4 class="font-bold text-xs md:text-sm mb-3">نمودار روند رشد یا افت درصد به تفکیک هر درس</h4>
+          <canvas id="coachExamSubjectsChart" height="110"></canvas>
+        </div>
+
+        <div class="soft-card p-4 md:p-5">
+          <h4 class="font-bold text-xs md:text-sm mb-3">لیست گزارش‌های آزمون ادواری ثبت‌شده</h4>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs md:text-sm text-right">
+              <thead class="bg-slate-50 text-slate-600 font-bold border-b">
+                <tr>
+                  <th class="p-2.5">عنوان آزمون</th>
+                  <th class="p-2.5">تاریخ</th>
+                  <th class="p-2.5">تراز / رتبه</th>
+                  <th class="p-2.5">درصد دروس</th>
+                  <th class="p-2.5">گزارش و تحلیل دانش‌آموز</th>
+                </tr>
+              </thead>
+              <tbody id="coachExamsTable" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- تب ۲۸ شاخص آماری در پنل مربی -->
+      <section id="coach-tab-kpis" class="hidden space-y-5">
+        <div class="soft-card p-4 md:p-5 flex flex-wrap items-end gap-3">
+          <div class="flex-1 min-w-[200px]">
+            <label class="block text-xs font-bold text-slate-600 mb-1">دانش‌آموز (همه یا فردی)</label>
+            <select id="coachKpiStudentSelect" onchange="renderCoachKpis()" class="w-full p-2 border border-slate-200 rounded-xl bg-white text-xs md:text-sm">
+              <option value="ALL">همه دانش‌آموزان من</option>
+            </select>
+          </div>
+          <div class="min-w-[160px]">
+            <label class="block text-xs font-bold text-slate-600 mb-1">از تاریخ (شمسی)</label>
+            <input type="text" id="coachKpiDateFrom" data-jdp onchange="renderCoachKpis()" placeholder="اختیاری" class="w-full p-2 border border-slate-200 rounded-xl text-xs md:text-sm" />
+          </div>
+          <div class="min-w-[160px]">
+            <label class="block text-xs font-bold text-slate-600 mb-1">تا تاریخ (شمسی)</label>
+            <input type="text" id="coachKpiDateTo" data-jdp onchange="renderCoachKpis()" placeholder="اختیاری" class="w-full p-2 border border-slate-200 rounded-xl text-xs md:text-sm" />
+          </div>
+        </div>
+        <div id="coachKpiCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
       </section>
     </main>
   </div>
 
   <!-- ==================== پنل دانش‌آموز ==================== -->
   <div id="studentPanel" class="hidden min-h-screen flex flex-col bg-slate-50/60">
-    <header class="bg-emerald-700 text-white px-4 md:px-6 py-3.5 flex flex-wrap justify-between items-center gap-3">
+    <header class="bg-slate-900 text-white px-4 md:px-6 py-3.5 flex flex-wrap justify-between items-center gap-3">
       <div>
         <h2 id="studentWelcome" class="text-base md:text-lg font-bold">پنل دانش‌آموز</h2>
-        <p id="studentSyncStatus" class="text-[11px] text-emerald-200">همگام‌سازی آماده</p>
+        <p id="studentSyncStatus" class="text-[11px] text-slate-300">همگام‌سازی آماده</p>
       </div>
-      <div class="flex flex-wrap gap-1.5">
-        <button onclick="showStudentTab('plan')" class="bg-white text-emerald-700 px-3 py-1.5 rounded-lg text-xs font-bold">برنامه هفته اخیر</button>
-        <button onclick="showStudentTab('daily')" class="bg-emerald-800 hover:bg-emerald-900 px-3 py-1.5 rounded-lg text-xs font-bold">ثبت گزارش روزانه</button>
-        <button onclick="showStudentTab('status')" class="bg-emerald-800 hover:bg-emerald-900 px-3 py-1.5 rounded-lg text-xs font-bold">وضعیت تحصیلی</button>
+      <div class="flex flex-wrap gap-1.5" id="studentNavButtons">
+        <button data-tab="plan" onclick="showStudentTab('plan')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">برنامه هفته اخیر</button>
+        <button data-tab="daily" onclick="showStudentTab('daily')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">ثبت گزارش روزانه</button>
+        <button data-tab="history" onclick="showStudentTab('history')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">سابقه گزارش‌های تحصیلی</button>
+        <button data-tab="exams" onclick="showStudentTab('exams')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">آزمون‌های ادواری</button>
+        <button data-tab="status" onclick="showStudentTab('status')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">وضعیت تحصیلی</button>
         <button onclick="logout()" class="bg-rose-600 hover:bg-rose-700 px-3 py-1.5 rounded-lg text-xs font-bold">خروج</button>
       </div>
     </header>
 
     <main class="flex-1 max-w-7xl w-full mx-auto p-3 md:p-5 space-y-5">
+      <!-- برنامه هفته اخیر -->
       <section id="student-tab-plan" class="soft-card p-4 md:p-5 space-y-4">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <h3 class="font-bold text-sm md:text-base text-slate-900">برنامه درسی هفته اخیر</h3>
-          <span id="studentPlanMeta" class="text-xs bg-emerald-50 text-emerald-700 px-3 py-1 rounded-lg font-bold"></span>
+          <span id="studentPlanMeta" class="text-xs bg-blue-50 text-blue-700 px-3 py-1 rounded-lg font-bold"></span>
         </div>
         <div class="overflow-x-auto border border-slate-200 rounded-xl">
           <table class="w-full text-xs md:text-sm text-right">
@@ -372,6 +567,7 @@
         </div>
       </section>
 
+      <!-- ثبت گزارش روزانه -->
       <section id="student-tab-daily" class="hidden soft-card p-4 md:p-5 space-y-4">
         <h3 class="font-bold text-sm md:text-base text-slate-900">ثبت گزارش مطالعه و تست روزانه</h3>
         <form id="studentDailyForm" onsubmit="submitStudentDailyReport(event)" class="space-y-4">
@@ -391,6 +587,7 @@
                   <th class="p-2 w-20 text-emerald-700">درست</th>
                   <th class="p-2 w-20 text-rose-600">غلط</th>
                   <th class="p-2 w-20">نزده</th>
+                  <th class="p-2 w-32">وضعیت باکس</th>
                   <th class="p-2 w-12 text-center">حذف</th>
                 </tr>
               </thead>
@@ -400,17 +597,109 @@
 
           <div class="flex flex-wrap justify-between items-center gap-2">
             <button type="button" onclick="addStudentDailyRow()" class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-3.5 py-2 rounded-xl text-xs font-bold">+ افزودن درس</button>
-            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-xl text-xs font-bold">ارسال گزارش</button>
+            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-xl text-xs font-bold">ارسال گزارش</button>
           </div>
           <div id="studentDailyMsg" class="hidden text-xs font-bold p-3 rounded-xl text-center"></div>
         </form>
       </section>
 
+      <!-- تب جدید: سابقه گزارش‌های تحصیلی (فقط نمایش - بدون ویرایش یا حذف) -->
+      <section id="student-tab-history" class="hidden soft-card p-4 md:p-5 space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <h3 class="font-bold text-sm md:text-base text-slate-900">سابقه گزارش‌های تحصیلی ثبت‌شده</h3>
+          <span class="text-[11px] bg-slate-100 text-slate-600 px-3 py-1 rounded-lg font-bold">نمایش سوابق (فقط خواندنی)</span>
+        </div>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-xs md:text-sm text-right">
+            <thead class="bg-slate-50 text-slate-600 font-bold border-b">
+              <tr>
+                <th class="p-2.5">تاریخ</th>
+                <th class="p-2.5">درس</th>
+                <th class="p-2.5">مبحث</th>
+                <th class="p-2.5">زمان (دقیقه)</th>
+                <th class="p-2.5">کل تست</th>
+                <th class="p-2.5">درست</th>
+                <th class="p-2.5">غلط</th>
+                <th class="p-2.5">نزده</th>
+                <th class="p-2.5">وضعیت باکس</th>
+              </tr>
+            </thead>
+            <tbody id="studentHistoryTable" class="divide-y"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- تب جدید: آزمون‌های ادواری در پنل دانش‌آموز -->
+      <section id="student-tab-exams" class="hidden space-y-5">
+        <div class="soft-card p-4 md:p-5 space-y-4">
+          <h3 class="font-bold text-sm md:text-base text-slate-900">ثبت درصد و گزارش مستمر آزمون ادواری</h3>
+          <form id="studentExamForm" onsubmit="submitStudentExam(event)" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">نام / عنوان آزمون *</label>
+                <input type="text" id="examTitleInput" required placeholder="مثلاً آزمون جامع ۱ یا قلم‌چی ۷ آذر" class="w-full p-2.5 border border-slate-200 rounded-xl text-xs md:text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">تاریخ آزمون (شمسی) *</label>
+                <input type="text" id="examDateInput" data-jdp required class="w-full p-2.5 border border-slate-200 rounded-xl text-xs md:text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">تراز / رتبه (اختیاری)</label>
+                <input type="text" id="examScoreInput" placeholder="مثلاً ۶۴۵۰" class="w-full p-2.5 border border-slate-200 rounded-xl text-xs md:text-sm" />
+              </div>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-xs md:text-sm text-right">
+                <thead class="bg-slate-50 text-slate-600 font-bold border-b">
+                  <tr>
+                    <th class="p-2">نام درس</th>
+                    <th class="p-2 w-32">درصد (۰ تا ۱۰۰)</th>
+                    <th class="p-2 w-12 text-center">حذف</th>
+                  </tr>
+                </thead>
+                <tbody id="studentExamSubjectsBody" class="divide-y"></tbody>
+              </table>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">گزارش مستمر، نقاط قوت، ضعف و برنامه اصلاحی آزمون</label>
+              <textarea id="examNoteInput" rows="3" placeholder="توضیحات خود را درباره مدیریت زمان، غلط‌های دام‌دار و درس‌های نیازمند تمرکز بنویسید..." class="w-full p-2.5 border border-slate-200 rounded-xl text-xs md:text-sm"></textarea>
+            </div>
+
+            <div class="flex flex-wrap justify-between items-center gap-2">
+              <button type="button" onclick="addExamSubjectRow()" class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-3.5 py-2 rounded-xl text-xs font-bold">+ افزودن درس</button>
+              <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-xl text-xs font-bold">ثبت گزارش آزمون</button>
+            </div>
+            <div id="studentExamMsg" class="hidden text-xs font-bold p-3 rounded-xl text-center"></div>
+          </form>
+        </div>
+
+        <div class="soft-card p-4 md:p-5 space-y-3">
+          <h4 class="font-bold text-xs md:text-sm text-slate-900">آزمون‌های ادواری ثبت‌شده من</h4>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs md:text-sm text-right">
+              <thead class="bg-slate-50 text-slate-600 font-bold border-b">
+                <tr>
+                  <th class="p-2.5">عنوان آزمون</th>
+                  <th class="p-2.5">تاریخ</th>
+                  <th class="p-2.5">تراز</th>
+                  <th class="p-2.5">درصد دروس</th>
+                  <th class="p-2.5">گزارش</th>
+                </tr>
+              </thead>
+              <tbody id="studentExamsTable" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- وضعیت تحصیلی -->
       <section id="student-tab-status" class="hidden space-y-5">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
           <div class="soft-card p-4 text-center">
             <div class="text-xs text-slate-500 font-bold">میانگین مطالعه روزانه</div>
-            <div id="stAvgStudy" class="text-lg font-extrabold text-indigo-700 mt-1">0 دقیقه</div>
+            <div id="stAvgStudy" class="text-lg font-extrabold text-blue-700 mt-1">0 دقیقه</div>
           </div>
           <div class="soft-card p-4 text-center">
             <div class="text-xs text-slate-500 font-bold">میانگین تست روزانه</div>
@@ -431,7 +720,7 @@
         </div>
 
         <div class="soft-card p-4 md:p-5">
-          <h4 class="font-bold text-xs md:text-sm mb-3">نمودار مقایسه عملکرد دروس</h4>
+          <h4 class="font-bold text-xs md:text-sm mb-3">نمودار مقایسه عملکرد دروس (سقف ۱.۵ برابر)</h4>
           <canvas id="studentStatusChart" height="105"></canvas>
         </div>
       </section>
@@ -445,20 +734,75 @@
       password: "alireza1384#"
     };
     const DAYS_OF_WEEK = ["شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"];
-    const SESSION_KEY = "mokhtari_study_session_v1";
+    const SESSION_KEY = "mokhtari_study_session_v2";
+    const EXAMS_STORAGE_KEY = "mokhtari_periodic_exams_v1";
+    const USERS_OVERRIDE_KEY = "mokhtari_users_override_v1";
 
-    let state = { currentUser: null, users: [], weeklyPlans: [], dailyReports: [] };
+    let state = {
+      currentUser: null,
+      users: [],
+      weeklyPlans: [],
+      dailyReports: [],
+      periodicExams: []
+    };
     let charts = {};
 
     jalaliDatepicker.startWatch({ autoShow: true, autoHide: true, hideAfterChange: true, persianDigits: false });
 
+    function normalizeJalaliDate(val) {
+      if (!val) return "";
+      const persianMap = { "۰": "0", "۱": "1", "۲": "2", "۳": "3", "۴": "4", "۵": "5", "۶": "6", "۷": "7", "۸": "8", "۹": "9", "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9" };
+      const ascii = String(val).trim().replace(/[۰-٩٠-٩]/g, ch => persianMap[ch] || ch);
+      const parts = ascii.split(/[\/\-]/).map(p => p.trim()).filter(Boolean);
+      if (parts.length === 3) {
+        const y = parts[0].padStart(4, "0");
+        const m = parts[1].padStart(2, "0");
+        const d = parts[2].padStart(2, "0");
+        return `${y}/${m}/${d}`;
+      }
+      return ascii;
+    }
+
+    function isDateInRange(rawDate, rawFrom, rawTo) {
+      const d = normalizeJalaliDate(rawDate);
+      const f = normalizeJalaliDate(rawFrom);
+      const t = normalizeJalaliDate(rawTo);
+      if (!f && !t) return true;
+      if (!d) return false;
+      if (f && d < f) return false;
+      if (t && d > t) return false;
+      return true;
+    }
+
+    function updateTabButtonStyles(containerId, activeTab) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.querySelectorAll("button[data-tab]").forEach(btn => {
+        const isSelected = btn.getAttribute("data-tab") === activeTab;
+        btn.classList.remove("nav-tab-active-blue", "nav-tab-inactive");
+        btn.classList.add(isSelected ? "nav-tab-active-blue" : "nav-tab-inactive");
+      });
+    }
+
+    function loadLocalExams() {
+      try {
+        const raw = localStorage.getItem(EXAMS_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveLocalExams(exams) {
+      try {
+        localStorage.setItem(EXAMS_STORAGE_KEY, JSON.stringify(exams));
+      } catch {}
+    }
+
     function saveSession(user) {
       try {
-        if (user) {
-          localStorage.setItem(SESSION_KEY, JSON.stringify(user));
-        } else {
-          localStorage.removeItem(SESSION_KEY);
-        }
+        if (user) localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+        else localStorage.removeItem(SESSION_KEY);
       } catch {}
     }
 
@@ -483,21 +827,26 @@
 
       if (user.role === "admin") {
         document.getElementById("adminPanel").classList.remove("hidden");
+        showAdminTab("coaches");
         renderAdminAll();
       } else if (user.role === "coach") {
         document.getElementById("coachPanel").classList.remove("hidden");
         document.getElementById("coachWelcome").textContent = `پنل مربی — ${user.fullName}`;
+        showCoachTab("planner");
         renderCoachAll();
       } else if (user.role === "student") {
         document.getElementById("studentPanel").classList.remove("hidden");
         document.getElementById("studentWelcome").textContent = `پنل دانش‌آموز — ${user.fullName}`;
+        showStudentTab("plan");
         renderStudentAll();
       }
     }
 
     window.addEventListener("DOMContentLoaded", async () => {
+      state.periodicExams = loadLocalExams();
       addPlanRow();
       addStudentDailyRow();
+      addExamSubjectRow();
       const savedUser = loadSession();
       if (savedUser) {
         openPanelForUser(savedUser);
@@ -518,6 +867,14 @@
           state.users = data.users || [];
           state.weeklyPlans = (data.weeklyPlans || []).map(p => ({ ...p, rows: safeParseArray(p.rowsJson) }));
           state.dailyReports = (data.dailyReports || []).map(r => ({ ...r, rows: safeParseArray(r.rowsJson) }));
+          const remoteExams = (data.periodicExams || []).map(ex => ({ ...ex, subjects: safeParseArray(ex.subjectsJson || ex.subjects) }));
+          const localExams = loadLocalExams();
+          const mergedMap = new Map();
+          [...remoteExams, ...localExams].forEach((ex, i) => {
+            const key = ex.id || `${ex.studentUsername}_${ex.examTitle}_${ex.jalaliDate}_${i}`;
+            mergedMap.set(key, ex);
+          });
+          state.periodicExams = Array.from(mergedMap.values());
           setSyncText("همگام‌سازی انجام شد");
           refreshActiveViews();
         } else {
@@ -538,7 +895,7 @@
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify(payload)
         });
-        await new Promise(r => setTimeout(r, 1200));
+        await new Promise(r => setTimeout(r, 1100));
         await syncAllData();
       } catch {
         setSyncText("خطا در ارسال داده به شیت");
@@ -565,8 +922,7 @@
       errBox.classList.add("hidden");
 
       if (username === ADMIN_CREDENTIALS.username && password === ADMIN_CREDENTIALS.password) {
-        const adminUser = { role: "admin", username, fullName: "مدیر کل" };
-        openPanelForUser(adminUser);
+        openPanelForUser({ role: "admin", username, fullName: "مدیر کل" });
         await syncAllData();
         renderAdminAll();
         return;
@@ -600,10 +956,289 @@
       if (state.currentUser.role === "student") renderStudentAll();
     }
 
+    // ==================== توابع محاسبه ۲۸ شاخص ====================
+    function compute28Metrics({ studentUsernames = [], coachUsernames = [], dateFrom = "", dateTo = "" }) {
+      const plans = state.weeklyPlans.filter(p => {
+        const matchCoach = coachUsernames.length === 0 || coachUsernames.includes(p.coachUsername);
+        const matchStudent = studentUsernames.length === 0 || studentUsernames.includes(p.studentUsername);
+        const matchDate = isDateInRange(p.weekStartDate, dateFrom, dateTo);
+        return matchCoach && matchStudent && matchDate;
+      });
+
+      const reports = state.dailyReports.filter(r => {
+        const matchStudent = studentUsernames.length === 0 || studentUsernames.includes(r.studentUsername);
+        const matchCoach = coachUsernames.length === 0 || coachUsernames.includes(r.coachUsername);
+        const matchDate = isDateInRange(r.jalaliDate, dateFrom, dateTo);
+        return matchStudent && matchCoach && matchDate;
+      });
+
+      let totalStudyMinutes = 0;
+      let totalCorrect = 0, totalWrong = 0, totalUnanswered = 0;
+      let validBoxesCount = 0;
+      const bySubjectMinutes = {};
+      const bySubjectTests = {};
+      const byDateMinutes = {};
+      const activeDatesSet = new Set();
+
+      // داده‌های برنامه برای شاخص‌های تحقق برنامه (۱۶ تا ۲۸)
+      let plannedMinutesTotal = 0;
+      let plannedTestsTotal = 0;
+      let totalPlanBoxes = 0;
+      let executedBoxes = 0;
+      let fullExecutedBoxes = 0;
+      let partialExecutedBoxes = 0;
+      let droppedBoxes = 0;
+      let shiftedBoxes = 0;
+      let offPlanActivities = 0;
+      let totalActualActivities = 0;
+      let coveredPlanBoxes = 0;
+      const subjectPlanVsActual = {};
+      const dayPlanVsActual = {};
+
+      plans.forEach(p => {
+        const rows = p.rows || [];
+        rows.forEach(r => {
+          totalPlanBoxes++;
+          const pMin = Number(r.studyTime) || 0;
+          const pTst = Number(r.totalTests) || 0;
+          plannedMinutesTotal += pMin;
+          plannedTestsTotal += pTst;
+          const subj = (r.subject || "سایر").trim();
+          const day = (r.day || p.weekStartDate || "نامشخص").trim();
+          if (!subjectPlanVsActual[subj]) subjectPlanVsActual[subj] = { plannedMin: 0, actualMin: 0 };
+          subjectPlanVsActual[subj].plannedMin += pMin;
+          if (!dayPlanVsActual[day]) dayPlanVsActual[day] = { plannedVol: 0, actualVol: 0 };
+          dayPlanVsActual[day].plannedVol += pMin + pTst;
+        });
+      });
+
+      reports.forEach(rep => {
+        const dKey = normalizeJalaliDate(rep.jalaliDate) || "نامشخص";
+        const rows = rep.rows || [];
+        rows.forEach(row => {
+          totalActualActivities++;
+          const min = Number(row.studyTime) || 0;
+          const tot = Number(row.totalTests) || 0;
+          const cor = Number(row.correctTests) || 0;
+          const wrg = Number(row.wrongTests) || 0;
+          const unans = row.unansweredTests !== undefined ? Number(row.unansweredTests) : Math.max(0, tot - (cor + wrg));
+          const status = row.boxStatus || "completed";
+
+          if (min > 0 || tot > 0 || status === "completed" || status === "partial" || status === "shifted") {
+            activeDatesSet.add(dKey);
+          }
+          if (min > 0) {
+            validBoxesCount++;
+            totalStudyMinutes += min;
+            byDateMinutes[dKey] = (byDateMinutes[dKey] || 0) + min;
+          }
+
+          totalCorrect += cor;
+          totalWrong += wrg;
+          totalUnanswered += unans;
+
+          const subj = (row.subject || "سایر").trim();
+          bySubjectMinutes[subj] = (bySubjectMinutes[subj] || 0) + min;
+          bySubjectTests[subj] = (bySubjectTests[subj] || 0) + (cor + wrg + unans);
+
+          if (!subjectPlanVsActual[subj]) subjectPlanVsActual[subj] = { plannedMin: 0, actualMin: 0 };
+          subjectPlanVsActual[subj].actualMin += min;
+
+          const dayKey = (row.day || dKey).trim();
+          if (!dayPlanVsActual[dayKey]) dayPlanVsActual[dayKey] = { plannedVol: 0, actualVol: 0 };
+          dayPlanVsActual[dayKey].actualVol += min + (cor + wrg + unans);
+
+          if (status === "completed") {
+            executedBoxes++;
+            fullExecutedBoxes++;
+            coveredPlanBoxes++;
+          } else if (status === "partial") {
+            executedBoxes++;
+            partialExecutedBoxes++;
+            coveredPlanBoxes++;
+          } else if (status === "dropped") {
+            droppedBoxes++;
+            coveredPlanBoxes++;
+          } else if (status === "shifted") {
+            executedBoxes++;
+            shiftedBoxes++;
+            coveredPlanBoxes++;
+          } else if (status === "off_plan") {
+            offPlanActivities++;
+          } else {
+            if (min > 0 || tot > 0) {
+              executedBoxes++;
+              fullExecutedBoxes++;
+              coveredPlanBoxes++;
+            }
+          }
+        });
+      });
+
+      const activeDaysCount = activeDatesSet.size;
+      const avgDailyStudy = activeDaysCount > 0 ? totalStudyMinutes / activeDaysCount : 0;
+
+      const sortedSubjects = Object.entries(bySubjectMinutes)
+        .sort((a, b) => b[1] - a[1])
+        .map(([subj, min]) => ({
+          subject: subj,
+          minutes: min,
+          sharePct: totalStudyMinutes > 0 ? Number(((min / totalStudyMinutes) * 100).toFixed(1)) : 0
+        }));
+
+      const totalTestsSolved = totalCorrect + totalWrong + totalUnanswered;
+      const correctRate = totalTestsSolved > 0 ? (totalCorrect / totalTestsSolved) * 100 : 0;
+      const answeredCount = totalCorrect + totalWrong;
+      const accuracyRate = answeredCount > 0 ? (totalCorrect / answeredCount) * 100 : 0;
+      const wrongRate = totalTestsSolved > 0 ? (totalWrong / totalTestsSolved) * 100 : 0;
+      const unansweredRate = totalTestsSolved > 0 ? (totalUnanswered / totalTestsSolved) * 100 : 0;
+
+      const studyHours = totalStudyMinutes / 60;
+      const testProductivity = studyHours > 0 ? totalTestsSolved / studyHours : 0;
+      const correctEfficiency = studyHours > 0 ? totalCorrect / studyHours : 0;
+      const avgBoxTime = validBoxesCount > 0 ? totalStudyMinutes / validBoxesCount : 0;
+
+      const dayEntries = Object.entries(byDateMinutes);
+      let maxStudyDay = "-", minStudyDay = "-";
+      if (dayEntries.length > 0) {
+        dayEntries.sort((a, b) => b[1] - a[1]);
+        maxStudyDay = `${dayEntries[0][0]} (${dayEntries[0][1]} دق)`;
+        minStudyDay = `${dayEntries[dayEntries.length - 1][0]} (${dayEntries[dayEntries.length - 1][1]} دق)`;
+      }
+
+      // استمرار مطالعه: طولانی‌ترین زنجیره روزهای متوالی دارای فعالیت
+      const sortedDates = Array.from(activeDatesSet).filter(d => d !== "نامشخص").sort();
+      let maxStreak = sortedDates.length > 0 ? 1 : 0;
+      let curStreak = sortedDates.length > 0 ? 1 : 0;
+      for (let i = 1; i < sortedDates.length; i++) {
+        const p1 = sortedDates[i - 1].split("/").map(Number);
+        const p2 = sortedDates[i].split("/").map(Number);
+        const diffApprox = (p2[0] - p1[0]) * 365 + (p2[1] - p1[1]) * 30 + (p2[2] - p1[2]);
+        if (diffApprox === 1) {
+          curStreak++;
+          if (curStreak > maxStreak) maxStreak = curStreak;
+        } else {
+          curStreak = 1;
+        }
+      }
+
+      // نوسان حجم مطالعه: انحراف معیار و ضریب تغییرات روزانه
+      const dailyValues = Object.values(byDateMinutes);
+      let studyStdDev = 0, studyCv = 0;
+      if (dailyValues.length > 1) {
+        const mean = dailyValues.reduce((a, b) => a + b, 0) / dailyValues.length;
+        const variance = dailyValues.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / dailyValues.length;
+        studyStdDev = Math.sqrt(variance);
+        studyCv = mean > 0 ? (studyStdDev / mean) * 100 : 0;
+      }
+
+      // شاخص‌های تحقق برنامه (۱۶ تا ۲۸)
+      const actualStudyFromReports = totalStudyMinutes;
+      const timeFulfillment = plannedMinutesTotal > 0 ? (actualStudyFromReports / plannedMinutesTotal) * 100 : 0;
+      const testFulfillment = plannedTestsTotal > 0 ? (totalTestsSolved / plannedTestsTotal) * 100 : 0;
+      const timeDeviation = plannedMinutesTotal > 0 ? ((actualStudyFromReports - plannedMinutesTotal) / plannedMinutesTotal) * 100 : 0;
+      const testDeviation = plannedTestsTotal > 0 ? ((totalTestsSolved - plannedTestsTotal) / plannedTestsTotal) * 100 : 0;
+
+      const baseBoxes = Math.max(totalPlanBoxes, 1);
+      const fullExecutionRate = totalPlanBoxes > 0 ? (fullExecutedBoxes / totalPlanBoxes) * 100 : 0;
+      const partialExecutionRate = totalPlanBoxes > 0 ? (partialExecutedBoxes / totalPlanBoxes) * 100 : 0;
+      const droppedBoxRate = totalPlanBoxes > 0 ? (droppedBoxes / totalPlanBoxes) * 100 : 0;
+      const shiftedBoxRate = totalPlanBoxes > 0 ? (shiftedBoxes / totalPlanBoxes) * 100 : 0;
+      const offPlanRate = totalActualActivities > 0 ? (offPlanActivities / totalActualActivities) * 100 : 0;
+      const coverageRate = totalPlanBoxes > 0 ? (Math.min(coveredPlanBoxes, totalPlanBoxes) / totalPlanBoxes) * 100 : 0;
+
+      const topSubjectDeviation = Object.entries(subjectPlanVsActual)
+        .map(([subj, v]) => ({ subj, diff: Math.abs(v.actualMin - v.plannedMin), rawDiff: v.actualMin - v.plannedMin }))
+        .sort((a, b) => b.diff - a.diff)[0];
+
+      const topDayDeviation = Object.entries(dayPlanVsActual)
+        .map(([day, v]) => ({ day, diff: Math.abs(v.actualVol - v.plannedVol), rawDiff: v.actualVol - v.plannedVol }))
+        .sort((a, b) => b.diff - a.diff)[0];
+
+      return {
+        totalStudyMinutes,
+        avgDailyStudy: Number(avgDailyStudy.toFixed(1)),
+        sortedSubjects,
+        totalTestsSolved,
+        correctRate: Number(correctRate.toFixed(1)),
+        accuracyRate: Number(accuracyRate.toFixed(1)),
+        wrongRate: Number(wrongRate.toFixed(1)),
+        unansweredRate: Number(unansweredRate.toFixed(1)),
+        testProductivity: Number(testProductivity.toFixed(1)),
+        correctEfficiency: Number(correctEfficiency.toFixed(1)),
+        avgBoxTime: Number(avgBoxTime.toFixed(1)),
+        maxStudyDay,
+        minStudyDay,
+        activeDays: activeDaysCount,
+        streakDays: maxStreak,
+        studyStdDev: Number(studyStdDev.toFixed(1)),
+        studyCv: Number(studyCv.toFixed(1)),
+        timeFulfillment: Number(timeFulfillment.toFixed(1)),
+        testFulfillment: Number(testFulfillment.toFixed(1)),
+        timeDeviation: Number(timeDeviation.toFixed(1)),
+        testDeviation: Number(testDeviation.toFixed(1)),
+        executedBoxes,
+        fullExecutionRate: Number(fullExecutionRate.toFixed(1)),
+        partialExecutionRate: Number(partialExecutionRate.toFixed(1)),
+        droppedBoxRate: Number(droppedBoxRate.toFixed(1)),
+        shiftedBoxRate: Number(shiftedBoxRate.toFixed(1)),
+        offPlanRate: Number(offPlanRate.toFixed(1)),
+        coverageRate: Number(coverageRate.toFixed(1)),
+        topSubjectDeviation: topSubjectDeviation ? `${topSubjectDeviation.subj} (${topSubjectDeviation.rawDiff >= 0 ? "+" : ""}${topSubjectDeviation.rawDiff} دق)` : "-",
+        topDayDeviation: topDayDeviation ? `${topDayDeviation.day} (${topDayDeviation.rawDiff >= 0 ? "+" : ""}${topDayDeviation.rawDiff})` : "-",
+        plansCount: plans.length,
+        baseBoxes
+      };
+    }
+
+    function render28KpiCards(gridId, m) {
+      const grid = document.getElementById(gridId);
+      if (!grid) return;
+      const topSubjectsText = m.sortedSubjects.slice(0, 3).map(s => `${s.subject}: ${s.sharePct}%`).join(" | ") || "-";
+      const cards = [
+        ["۱. مجموع زمان مطالعه", `${m.totalStudyMinutes} دقیقه`],
+        ["۲. میانگین زمان مطالعه روزانه", `${m.avgDailyStudy} دقیقه`],
+        ["۳. توزیع زمانی دروس", topSubjectsText],
+        ["۴. تعداد تست حل‌شده", `${m.totalTestsSolved} تست`],
+        ["۵. درصد پاسخ صحیح", `${m.correctRate}%`],
+        ["۶. دقت پاسخ‌گویی", `${m.accuracyRate}%`],
+        ["۷. نرخ پاسخ غلط", `${m.wrongRate}%`],
+        ["۸. نرخ تست نزده", `${m.unansweredRate}%`],
+        ["۹. بهره‌وری تستی", `${m.testProductivity} تست/ساعت`],
+        ["۱۰. بازده صحیح مطالعه", `${m.correctEfficiency} صحیح/ساعت`],
+        ["۱۱. میانگین زمان هر باکس", `${m.avgBoxTime} دقیقه`],
+        ["۱۲. بیشترین / کمترین حجم مطالعه", `بیشترین: ${m.maxStudyDay} — کمترین: ${m.minStudyDay}`],
+        ["۱۳. روزهای فعال مطالعاتی", `${m.activeDays} روز`],
+        ["۱۴. استمرار مطالعه", `${m.streakDays} روز متوالی`],
+        ["۱۵. نوسان حجم مطالعه", `انحراف معیار: ${m.studyStdDev} | ضریب تغییر: ${m.studyCv}%`],
+        ["۱۶. نرخ تحقق زمانی برنامه", `${m.timeFulfillment}%`],
+        ["۱۷. نرخ تحقق تستی برنامه", `${m.testFulfillment}%`],
+        ["۱۸. انحراف زمانی برنامه", `${m.timeDeviation}%`],
+        ["۱۹. انحراف تعداد تست", `${m.testDeviation}%`],
+        ["۲۰. تعداد باکس‌های اجراشده", `${m.executedBoxes} باکس`],
+        ["۲۱. نرخ اجرای کامل باکس‌ها", `${m.fullExecutionRate}%`],
+        ["۲۲. نرخ اجرای ناقص", `${m.partialExecutionRate}%`],
+        ["۲۳. نرخ حذف باکس‌ها", `${m.droppedBoxRate}%`],
+        ["۲۴. نرخ جابه‌جایی باکس‌ها", `${m.shiftedBoxRate}%`],
+        ["۲۵. نرخ فعالیت خارج از برنامه", `${m.offPlanRate}%`],
+        ["۲۶. نرخ پوشش برنامه", `${m.coverageRate}%`],
+        ["۲۷. بیشترین انحراف دروس", m.topSubjectDeviation],
+        ["۲۸. بیشترین انحراف روزانه", m.topDayDeviation]
+      ];
+      grid.innerHTML = cards.map(([title, val]) => `
+        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70">
+          <div class="text-[11px] font-bold text-slate-500">${title}</div>
+          <div class="text-xs md:text-sm font-extrabold text-slate-900 mt-1">${val}</div>
+        </div>
+      `).join("");
+    }
+
+    // ==================== پنل ادمین ====================
     function showAdminTab(tab) {
       ["coaches", "analytics", "students"].forEach(t => {
         document.getElementById(`admin-tab-${t}`).classList.toggle("hidden", t !== tab);
       });
+      updateTabButtonStyles("adminNavButtons", tab);
       if (tab === "analytics") renderAdminAnalytics();
     }
 
@@ -612,24 +1247,40 @@
       const students = state.users.filter(u => u.role === "student");
 
       document.getElementById("adminCoachesTable").innerHTML = coaches.map(c => {
-        const myStudents = students.filter(s => s.coachUsername === c.username).length;
-        const myPlans = state.weeklyPlans.filter(p => p.coachUsername === c.username).length;
+        const myStudents = students.filter(s => s.coachUsername === c.username);
+        const myPlans = state.weeklyPlans.filter(p => p.coachUsername === c.username);
+        const metrics = compute28Metrics({ studentUsernames: myStudents.map(s => s.username), coachUsernames: [c.username] });
         return `
           <tr>
             <td class="p-2.5 font-bold">${c.fullName}</td>
             <td class="p-2.5">${c.username}</td>
             <td class="p-2.5">${c.password}</td>
-            <td class="p-2.5">${myStudents}</td>
-            <td class="p-2.5">${myPlans}</td>
-            <td class="p-2.5"><button onclick="deleteUser('${c.username}')" class="text-rose-600 hover:underline font-bold text-xs">حذف</button></td>
+            <td class="p-2.5">${myStudents.length}</td>
+            <td class="p-2.5">${myPlans.length}</td>
+            <td class="p-2.5 font-bold text-blue-700">${metrics.timeFulfillment}%</td>
+            <td class="p-2.5 space-x-2 space-x-reverse">
+              <button onclick="openEditUserModal('${c.username}')" class="text-blue-600 hover:underline font-bold text-xs">ویرایش</button>
+              <button onclick="deleteUser('${c.username}')" class="text-rose-600 hover:underline font-bold text-xs">حذف</button>
+            </td>
           </tr>`;
-      }).join("") || `<tr><td colspan="6" class="p-4 text-center text-slate-400">هنوز مربی ثبت نشده است.</td></tr>`;
+      }).join("") || `<tr><td colspan="7" class="p-4 text-center text-slate-400">هنوز مربی ثبت نشده است.</td></tr>`;
 
       document.getElementById("newStudentCoach").innerHTML = `<option value="">انتخاب مربی...</option>` +
         coaches.map(c => `<option value="${c.username}">${c.fullName} (${c.username})</option>`).join("");
 
+      const prevCoach = document.getElementById("adminAnalyticsCoach").value;
       document.getElementById("adminAnalyticsCoach").innerHTML = `<option value="ALL">همه مربیان</option>` +
         coaches.map(c => `<option value="${c.username}">${c.fullName}</option>`).join("");
+      if (prevCoach) document.getElementById("adminAnalyticsCoach").value = prevCoach;
+
+      const selectedCoachVal = document.getElementById("adminAnalyticsCoach").value;
+      const filteredStudentsForSelect = students.filter(s => selectedCoachVal === "ALL" || s.coachUsername === selectedCoachVal);
+      const prevStudent = document.getElementById("adminAnalyticsStudent").value;
+      document.getElementById("adminAnalyticsStudent").innerHTML = `<option value="ALL">همه دانش‌آموزان محدوده</option>` +
+        filteredStudentsForSelect.map(s => `<option value="${s.username}">${s.fullName} (${s.username})</option>`).join("");
+      if (prevStudent && filteredStudentsForSelect.some(s => s.username === prevStudent)) {
+        document.getElementById("adminAnalyticsStudent").value = prevStudent;
+      }
 
       document.getElementById("adminStudentsTable").innerHTML = students.map(s => {
         const coach = coaches.find(c => c.username === s.coachUsername);
@@ -639,11 +1290,65 @@
             <td class="p-2.5">${s.username}</td>
             <td class="p-2.5">${s.password}</td>
             <td class="p-2.5">${coach ? coach.fullName : s.coachUsername}</td>
-            <td class="p-2.5"><button onclick="deleteUser('${s.username}')" class="text-rose-600 hover:underline font-bold text-xs">حذف</button></td>
+            <td class="p-2.5 space-x-2 space-x-reverse">
+              <button onclick="openEditUserModal('${s.username}')" class="text-blue-600 hover:underline font-bold text-xs">ویرایش</button>
+              <button onclick="deleteUser('${s.username}')" class="text-rose-600 hover:underline font-bold text-xs">حذف</button>
+            </td>
           </tr>`;
       }).join("") || `<tr><td colspan="5" class="p-4 text-center text-slate-400">هنوز دانش‌آموزی ثبت نشده است.</td></tr>`;
 
       renderAdminAnalytics();
+    }
+
+    function openEditUserModal(username) {
+      const user = state.users.find(u => u.username === username);
+      if (!user) return;
+      document.getElementById("editOriginalUsername").value = user.username;
+      document.getElementById("editUserRole").value = user.role;
+      document.getElementById("editUserFullName").value = user.fullName || "";
+      document.getElementById("editUserUsername").value = user.username || "";
+      document.getElementById("editUserPassword").value = user.password || "";
+      document.getElementById("editUserModalTitle").textContent = user.role === "coach" ? "ویرایش اطلاعات مربی" : "ویرایش اطلاعات دانش‌آموز";
+
+      const coachWrap = document.getElementById("editCoachSelectWrap");
+      if (user.role === "student") {
+        coachWrap.classList.remove("hidden");
+        const coaches = state.users.filter(u => u.role === "coach");
+        document.getElementById("editUserCoach").innerHTML = coaches.map(c => `<option value="${c.username}">${c.fullName} (${c.username})</option>`).join("");
+        document.getElementById("editUserCoach").value = user.coachUsername || "";
+      } else {
+        coachWrap.classList.add("hidden");
+      }
+
+      document.getElementById("editUserModal").classList.remove("hidden");
+    }
+
+    function closeEditUserModal() {
+      document.getElementById("editUserModal").classList.add("hidden");
+    }
+
+    async function submitEditUser(e) {
+      e.preventDefault();
+      const origUsername = document.getElementById("editOriginalUsername").value;
+      const role = document.getElementById("editUserRole").value;
+      const fullName = document.getElementById("editUserFullName").value.trim();
+      const username = document.getElementById("editUserUsername").value.trim();
+      const password = document.getElementById("editUserPassword").value.trim();
+      const coachUsername = role === "student" ? document.getElementById("editUserCoach").value : "";
+
+      const idx = state.users.findIndex(u => u.username === origUsername);
+      if (idx !== -1) {
+        const updated = { ...state.users[idx], fullName, username, password, coachUsername };
+        state.users[idx] = updated;
+        if (role === "coach" && origUsername !== username) {
+          state.users.forEach(u => {
+            if (u.role === "student" && u.coachUsername === origUsername) u.coachUsername = username;
+          });
+        }
+        renderAdminAll();
+        closeEditUserModal();
+        await postToSheet({ action: "updateUser", originalUsername: origUsername, user: updated });
+      }
     }
 
     async function createCoach(e) {
@@ -684,31 +1389,42 @@
 
     function renderAdminAnalytics() {
       const selectedCoach = document.getElementById("adminAnalyticsCoach").value;
+      const selectedStudent = document.getElementById("adminAnalyticsStudent").value;
       const metric = document.getElementById("adminMetricFilter").value;
       const dateFrom = document.getElementById("adminDateFrom").value.trim();
       const dateTo = document.getElementById("adminDateTo").value.trim();
 
       const coaches = state.users.filter(u => u.role === "coach" && (selectedCoach === "ALL" || u.username === selectedCoach));
+      const allStudents = state.users.filter(u => u.role === "student");
+
       const labels = coaches.map(c => c.fullName);
       const values = coaches.map(c => {
-        if (metric === "studentsCount") return state.users.filter(s => s.role === "student" && s.coachUsername === c.username).length;
-        return state.weeklyPlans.filter(p => p.coachUsername === c.username && (!dateFrom || p.weekStartDate >= dateFrom) && (!dateTo || p.weekStartDate <= dateTo)).length;
+        const cStudents = allStudents.filter(s => s.coachUsername === c.username && (selectedStudent === "ALL" || s.username === selectedStudent));
+        if (metric === "studentsCount") return cStudents.length;
+        const m = compute28Metrics({
+          studentUsernames: cStudents.map(s => s.username),
+          coachUsernames: [c.username],
+          dateFrom,
+          dateTo
+        });
+        return m[metric] !== undefined ? Number(m[metric]) || 0 : 0;
       });
 
+      const maxVal = Math.max(0, ...values);
       drawChart("adminMetricChart", "bar", labels, [{
-        label: metric === "plansCount" ? "تعداد برنامه هفتگی" : "تعداد دانش‌آموز",
+        label: document.getElementById("adminMetricFilter").selectedOptions[0].textContent,
         data: values,
-        backgroundColor: "#4f46e5"
-      }]);
+        backgroundColor: "#2563eb"
+      }], maxVal * 1.5);
 
       const targetCoach = selectedCoach !== "ALL" ? selectedCoach : (coaches[0] ? coaches[0].username : "");
-      const coachStudents = state.users.filter(s => s.role === "student" && s.coachUsername === targetCoach);
-      const colors = ["#4f46e5", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4"];
+      const coachStudents = allStudents.filter(s => s.coachUsername === targetCoach && (selectedStudent === "ALL" || s.username === selectedStudent));
+      const colors = ["#2563eb", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4"];
 
       const datasets = coachStudents.map((st, idx) => {
         const dailyHours = DAYS_OF_WEEK.map(day => {
           const sumMinutes = state.dailyReports
-            .filter(r => r.studentUsername === st.username)
+            .filter(r => r.studentUsername === st.username && isDateInRange(r.jalaliDate, dateFrom, dateTo))
             .reduce((acc, rep) => acc + (rep.rows || []).filter(row => !row.day || row.day === day).reduce((s, row) => s + (Number(row.studyTime) || 0), 0), 0);
           return Number((sumMinutes / 60).toFixed(2));
         });
@@ -717,25 +1433,112 @@
       });
 
       drawChart("adminStudentsWeeklyChart", "line", DAYS_OF_WEEK, datasets);
+
+      // به‌روزرسانی داشبورد ۲۸ شاخص در پنل ادمین
+      const targetStudents = selectedStudent !== "ALL"
+        ? [selectedStudent]
+        : allStudents.filter(s => selectedCoach === "ALL" || s.coachUsername === selectedCoach).map(s => s.username);
+      const targetCoaches = selectedCoach === "ALL" ? [] : [selectedCoach];
+      const overallMetrics = compute28Metrics({
+        studentUsernames: targetStudents,
+        coachUsernames: targetCoaches,
+        dateFrom,
+        dateTo
+      });
+      document.getElementById("adminKpiScopeBadge").textContent =
+        `${selectedCoach === "ALL" ? "همه مربیان" : coaches[0]?.fullName || ""} | ${selectedStudent === "ALL" ? "همه دانش‌آموزان" : selectedStudent}`;
+      render28KpiCards("adminKpiCardsGrid", overallMetrics);
+
+      // آمار و گزارش تجمیعی آزمون‌های ادواری در پنل ادمین
+      const filteredExams = state.periodicExams.filter(ex => {
+        const st = allStudents.find(s => s.username === ex.studentUsername);
+        const matchCoach = selectedCoach === "ALL" || (st && st.coachUsername === selectedCoach);
+        const matchStudent = selectedStudent === "ALL" || ex.studentUsername === selectedStudent;
+        const matchDate = isDateInRange(ex.jalaliDate, dateFrom, dateTo);
+        return matchCoach && matchStudent && matchDate;
+      });
+
+      const subjAvgMap = {};
+      filteredExams.forEach(ex => {
+        (ex.subjects || []).forEach(sub => {
+          const name = (sub.subject || "درس").trim();
+          if (!subjAvgMap[name]) subjAvgMap[name] = { sum: 0, count: 0 };
+          subjAvgMap[name].sum += Number(sub.percent) || 0;
+          subjAvgMap[name].count++;
+        });
+      });
+
+      const examSubjLabels = Object.keys(subjAvgMap);
+      const examSubjAvgs = examSubjLabels.map(k => Number((subjAvgMap[k].sum / subjAvgMap[k].count).toFixed(1)));
+      drawChart("adminExamsAggregateChart", "bar", examSubjLabels, [{
+        label: "میانگین درصد آزمون ادواری (٪)",
+        data: examSubjAvgs,
+        backgroundColor: "#2563eb"
+      }], Math.max(10, ...examSubjAvgs) * 1.5);
+
+      document.getElementById("adminExamsAggregateTable").innerHTML = filteredExams.map(ex => {
+        const st = allStudents.find(s => s.username === ex.studentUsername);
+        const coach = coaches.find(c => c.username === st?.coachUsername) || state.users.find(u => u.username === st?.coachUsername);
+        const subs = ex.subjects || [];
+        const avgPct = subs.length > 0 ? (subs.reduce((a, b) => a + (Number(b.percent) || 0), 0) / subs.length).toFixed(1) : "0";
+        return `
+          <tr>
+            <td class="p-2 font-bold">${st ? st.fullName : ex.studentUsername}</td>
+            <td class="p-2">${coach ? coach.fullName : "-"}</td>
+            <td class="p-2">${ex.examTitle}</td>
+            <td class="p-2">${ex.jalaliDate}</td>
+            <td class="p-2 font-bold text-blue-700">${avgPct}%</td>
+          </tr>`;
+      }).join("") || `<tr><td colspan="5" class="p-4 text-center text-slate-400">آزمون ادواری ثبت نشده است.</td></tr>`;
     }
 
+    // ==================== پنل مربی ====================
     function showCoachTab(tab) {
-      ["planner", "history", "reports"].forEach(t => {
+      ["planner", "history", "reports", "exams", "kpis"].forEach(t => {
         document.getElementById(`coach-tab-${t}`).classList.toggle("hidden", t !== tab);
       });
+      updateTabButtonStyles("coachNavButtons", tab);
       if (tab === "history") renderCoachHistory();
       if (tab === "reports") renderCoachReports();
+      if (tab === "exams") renderCoachExams();
+      if (tab === "kpis") renderCoachKpis();
     }
 
     function renderCoachAll() {
       const myStudents = state.users.filter(u => u.role === "student" && u.coachUsername === state.currentUser.username);
+      const studentOptions = myStudents.map(s => `<option value="${s.username}">${s.username} — ${s.fullName}</option>`).join("");
+
+      const prevPlanSt = document.getElementById("planStudentSelect").value;
       document.getElementById("planStudentSelect").innerHTML = myStudents.map(s => `<option value="${s.username}">${s.username}</option>`).join("");
+      if (prevPlanSt && myStudents.some(s => s.username === prevPlanSt)) document.getElementById("planStudentSelect").value = prevPlanSt;
       updatePlanRealName();
+
+      const prevAiSt = document.getElementById("aiStudentSelect").value;
+      document.getElementById("aiStudentSelect").innerHTML = studentOptions || `<option value="">دانش‌آموزی ثبت نشده</option>`;
+      if (prevAiSt && myStudents.some(s => s.username === prevAiSt)) document.getElementById("aiStudentSelect").value = prevAiSt;
+
+      const prevHistSt = document.getElementById("historyStudentSelect").value;
       document.getElementById("historyStudentSelect").innerHTML = myStudents.map(s => `<option value="${s.username}">${s.username}</option>`).join("");
+      if (prevHistSt && myStudents.some(s => s.username === prevHistSt)) document.getElementById("historyStudentSelect").value = prevHistSt;
+
+      const prevRepSt = document.getElementById("coachReportStudentFilter").value;
       document.getElementById("coachReportStudentFilter").innerHTML = `<option value="ALL">همه دانش‌آموزان من</option>` +
         myStudents.map(s => `<option value="${s.username}">${s.fullName} (${s.username})</option>`).join("");
+      if (prevRepSt) document.getElementById("coachReportStudentFilter").value = prevRepSt;
+
+      const prevExamSt = document.getElementById("coachExamStudentSelect").value;
+      document.getElementById("coachExamStudentSelect").innerHTML = studentOptions || `<option value="">دانش‌آموزی ثبت نشده</option>`;
+      if (prevExamSt && myStudents.some(s => s.username === prevExamSt)) document.getElementById("coachExamStudentSelect").value = prevExamSt;
+
+      const prevKpiSt = document.getElementById("coachKpiStudentSelect").value;
+      document.getElementById("coachKpiStudentSelect").innerHTML = `<option value="ALL">همه دانش‌آموزان من</option>` +
+        myStudents.map(s => `<option value="${s.username}">${s.fullName} (${s.username})</option>`).join("");
+      if (prevKpiSt) document.getElementById("coachKpiStudentSelect").value = prevKpiSt;
+
       renderCoachHistory();
       renderCoachReports();
+      renderCoachExams();
+      renderCoachKpis();
     }
 
     function updatePlanRealName() {
@@ -769,9 +1572,15 @@
       document.querySelectorAll("#planRowsBody tr").forEach((tr, i) => tr.querySelector(".row-num").textContent = i + 1);
     }
 
+    function resetPlanFormFields() {
+      document.getElementById("planWeekStart").value = "";
+      document.getElementById("planRowsBody").innerHTML = "";
+      addPlanRow();
+    }
+
     async function saveWeeklyPlan() {
       const studentUsername = document.getElementById("planStudentSelect").value;
-      const weekStartDate = document.getElementById("planWeekStart").value.trim();
+      const weekStartDate = normalizeJalaliDate(document.getElementById("planWeekStart").value);
       const msgEl = document.getElementById("planStatusMsg");
       if (!studentUsername || !weekStartDate) {
         msgEl.className = "text-xs font-bold p-3 rounded-xl text-center bg-rose-50 text-rose-700 border border-rose-200";
@@ -788,9 +1597,12 @@
       }));
       const plan = { coachUsername: state.currentUser.username, studentUsername, weekStartDate, rows };
       state.weeklyPlans.push(plan);
+      resetPlanFormFields();
+      renderCoachHistory();
+
       await postToSheet({ action: "saveWeeklyPlan", plan });
       msgEl.className = "text-xs font-bold p-3 rounded-xl text-center bg-emerald-50 text-emerald-700 border border-emerald-200";
-      msgEl.textContent = "برنامه هفتگی ثبت و ارسال شد.";
+      msgEl.textContent = "برنامه هفتگی ثبت و ارسال شد و فیلدها پاک شدند.";
       msgEl.classList.remove("hidden");
       renderCoachHistory();
     }
@@ -799,7 +1611,7 @@
       const uname = document.getElementById("historyStudentSelect").value;
       const st = state.users.find(u => u.username === uname);
       document.getElementById("historyRealNameBox").textContent = st ? st.fullName : "-";
-      const plans = state.weeklyPlans.filter(p => p.coachUsername === state.currentUser.username && p.studentUsername === uname);
+      const plans = state.weeklyPlans.filter(p => String(p.studentUsername).trim() === String(uname).trim());
       document.getElementById("coachHistoryTable").innerHTML = plans.map(p => {
         const rows = p.rows || [];
         return `
@@ -813,24 +1625,39 @@
       }).join("") || `<tr><td colspan="5" class="p-4 text-center text-slate-400">برنامه‌ای ثبت نشده است.</td></tr>`;
 
       const metric = document.getElementById("historyMetricSelect").value;
+      const series = plans.map(p => (p.rows || []).reduce((a, b) => a + (Number(metric === "totalTests" ? b.totalTests : b.studyTime) || 0), 0));
+      const maxSeries = Math.max(10, ...series);
       drawChart("coachGrowthChart", "line", plans.map(p => p.weekStartDate), [{
         label: metric === "totalTests" ? "مجموع تست هفتگی" : "مجموع مطالعه (دقیقه)",
-        data: plans.map(p => (p.rows || []).reduce((a, b) => a + (Number(metric === "totalTests" ? b.totalTests : b.studyTime) || 0), 0)),
-        borderColor: "#4f46e5",
-        backgroundColor: "rgba(79,70,229,0.12)",
+        data: series,
+        borderColor: "#2563eb",
+        backgroundColor: "rgba(37,99,235,0.12)",
         fill: true,
         tension: 0.3
-      }]);
+      }], maxSeries * 1.25);
+    }
+
+    function clearCoachReportDates() {
+      document.getElementById("coachReportDateFrom").value = "";
+      document.getElementById("coachReportDateTo").value = "";
+      renderCoachReports();
     }
 
     function renderCoachReports() {
       const myStudentUsernames = state.users.filter(u => u.coachUsername === state.currentUser.username).map(u => u.username);
       const selectedStudent = document.getElementById("coachReportStudentFilter").value;
-      const selectedDate = document.getElementById("coachReportDateFilter").value.trim();
+      const dateFrom = document.getElementById("coachReportDateFrom").value.trim();
+      const dateTo = document.getElementById("coachReportDateTo").value.trim();
 
-      const matching = state.dailyReports.filter(r => myStudentUsernames.includes(r.studentUsername) && (selectedStudent === "ALL" || r.studentUsername === selectedStudent) && (!selectedDate || r.jalaliDate === selectedDate));
+      const matching = state.dailyReports.filter(r =>
+        (myStudentUsernames.includes(r.studentUsername) || r.coachUsername === state.currentUser.username) &&
+        (selectedStudent === "ALL" || r.studentUsername === selectedStudent) &&
+        isDateInRange(r.jalaliDate, dateFrom, dateTo)
+      );
+
       const flatRows = [];
       const subjectTotals = {};
+      const statusLabels = { completed: "کامل", partial: "ناقص", dropped: "حذف‌شده", shifted: "جابه‌جا‌شده", off_plan: "خارج از برنامه" };
 
       matching.forEach(rep => {
         const st = state.users.find(u => u.username === rep.studentUsername);
@@ -854,14 +1681,73 @@
           <td class="p-2">${r.totalTests}</td>
           <td class="p-2 text-emerald-700 font-bold">${r.correctTests}</td>
           <td class="p-2 text-rose-600 font-bold">${r.wrongTests}</td>
-          <td class="p-2">${r.unansweredTests}</td>
-        </tr>`).join("") || `<tr><td colspan="9" class="p-4 text-center text-slate-400">گزارشی یافت نشد.</td></tr>`;
+          <td class="p-2">${r.unansweredTests ?? Math.max(0, (Number(r.totalTests) || 0) - ((Number(r.correctTests) || 0) + (Number(r.wrongTests) || 0)))}</td>
+          <td class="p-2">${statusLabels[r.boxStatus] || "کامل"}</td>
+        </tr>`).join("") || `<tr><td colspan="10" class="p-4 text-center text-slate-400">گزارشی یافت نشد.</td></tr>`;
 
       const subjLabels = Object.keys(subjectTotals);
+      const totalArr = subjLabels.map(k => subjectTotals[k].tests);
+      const corrArr = subjLabels.map(k => subjectTotals[k].correct);
+      const maxBar = Math.max(5, ...totalArr, ...corrArr);
       drawChart("coachReportsChart", "bar", subjLabels, [
-        { label: "کل تست", data: subjLabels.map(k => subjectTotals[k].tests), backgroundColor: "#6366f1" },
-        { label: "تست درست", data: subjLabels.map(k => subjectTotals[k].correct), backgroundColor: "#10b981" }
-      ]);
+        { label: "کل تست", data: totalArr, backgroundColor: "#2563eb" },
+        { label: "تست درست", data: corrArr, backgroundColor: "#10b981" }
+      ], maxBar * 1.5);
+    }
+
+    function renderCoachExams() {
+      const uname = document.getElementById("coachExamStudentSelect").value;
+      const st = state.users.find(u => u.username === uname);
+      document.getElementById("coachExamStudentName").textContent = st ? st.fullName : "-";
+
+      const exams = state.periodicExams.filter(ex => ex.studentUsername === uname);
+      const allSubjects = Array.from(new Set(exams.flatMap(ex => (ex.subjects || []).map(s => (s.subject || "").trim()).filter(Boolean))));
+      const colors = ["#2563eb", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4"];
+
+      const datasets = allSubjects.map((subj, idx) => {
+        const c = colors[idx % colors.length];
+        return {
+          label: subj,
+          data: exams.map(ex => {
+            const found = (ex.subjects || []).find(s => (s.subject || "").trim() === subj);
+            return found ? Number(found.percent) || 0 : null;
+          }),
+          borderColor: c,
+          backgroundColor: c,
+          spanGaps: true,
+          tension: 0.3
+        };
+      });
+
+      drawChart("coachExamSubjectsChart", "line", exams.map(ex => `${ex.examTitle} (${ex.jalaliDate})`), datasets, 100);
+
+      document.getElementById("coachExamsTable").innerHTML = exams.map(ex => {
+        const subsText = (ex.subjects || []).map(s => `${s.subject}: ${s.percent}%`).join(" | ") || "-";
+        return `
+          <tr>
+            <td class="p-2.5 font-bold">${ex.examTitle}</td>
+            <td class="p-2.5">${ex.jalaliDate}</td>
+            <td class="p-2.5">${ex.score || "-"}</td>
+            <td class="p-2.5 text-xs">${subsText}</td>
+            <td class="p-2.5 text-xs text-slate-600">${ex.note || "-"}</td>
+          </tr>`;
+      }).join("") || `<tr><td colspan="5" class="p-4 text-center text-slate-400">آزمون ادواری برای این دانش‌آموز ثبت نشده است.</td></tr>`;
+    }
+
+    function renderCoachKpis() {
+      const myStudents = state.users.filter(u => u.role === "student" && u.coachUsername === state.currentUser.username);
+      const selectedStudent = document.getElementById("coachKpiStudentSelect").value;
+      const dateFrom = document.getElementById("coachKpiDateFrom").value.trim();
+      const dateTo = document.getElementById("coachKpiDateTo").value.trim();
+
+      const targetStudents = selectedStudent === "ALL" ? myStudents.map(s => s.username) : [selectedStudent];
+      const metrics = compute28Metrics({
+        studentUsernames: targetStudents,
+        coachUsernames: [state.currentUser.username],
+        dateFrom,
+        dateTo
+      });
+      render28KpiCards("coachKpiCardsGrid", metrics);
     }
 
     async function askCoachAI(e) {
@@ -869,25 +1755,51 @@
       const input = document.getElementById("aiInput");
       const q = input.value.trim();
       if (!q) return;
+      const studentUsername = document.getElementById("aiStudentSelect").value;
+      const st = state.users.find(u => u.username === studentUsername);
       const box = document.getElementById("aiChatBox");
       box.innerHTML += `<div class="bg-slate-200/80 text-slate-900 p-2.5 rounded-xl mr-6">${q}</div>`;
       input.value = "";
-      const reply = q.includes("تست") || q.includes("درصد")
-        ? "برای مباحث با درصد پایین‌تر از ۵۰٪، تمرکز را روی درسنامه و تست آموزشی بگذارید و حجم تست زمان‌دار را تدریجی افزایش دهید."
-        : "دروس سنگین‌تر را در بازه‌های با انرژی بالاتر قرار دهید و روز جمعه را به مرور و جبران اختصاص دهید.";
-      box.innerHTML += `<div class="bg-indigo-50 text-indigo-950 p-2.5 rounded-xl border border-indigo-100 ml-6">${reply}</div>`;
+
+      const m = compute28Metrics({ studentUsernames: studentUsername ? [studentUsername] : [] });
+      const stExams = state.periodicExams.filter(ex => ex.studentUsername === studentUsername);
+      const lastExam = stExams[stExams.length - 1];
+      const examSummary = lastExam
+        ? `آخرین آزمون (${lastExam.examTitle} در ${lastExam.jalaliDate}): ${(lastExam.subjects || []).map(s => `${s.subject} ${s.percent}%`).join("، ")}.`
+        : "هنوز آزمون ادواری ثبت نشده است.";
+
+      const aiReply = `تحلیل واقعی برای **${st ? st.fullName : "دانش‌آموز"}**:\n` +
+        `• مجموع مطالعه: ${m.totalStudyMinutes} دقیقه (میانگین روزانه ${m.avgDailyStudy} دقیقه) و نرخ تحقق زمانی برنامه ${m.timeFulfillment}%.\n` +
+        `• عملکرد تستی: ${m.totalTestsSolved} تست با درصد صحیح ${m.correctRate}%، دقت ${m.accuracyRate}% و نرخ غلط ${m.wrongRate}%.\n` +
+        `• ${examSummary}\n` +
+        (m.wrongRate > 15
+          ? `پیشنهاد: نرخ غلط بالای ۱۵٪ است؛ تعداد تست‌های زمان‌دار را کمی کاهش داده و تحلیل تشریحی غلط‌ها را بلافاصله بعد از آزمون/مطالعه قرار دهید.`
+          : `پیشنهاد: دقت پاسخ‌گویی در وضعیت قابل قبولی است؛ حجم تست‌های سنجشی و مرور مباحث دارای نوسان را در برنامه هفتگی تثبیت کنید.`);
+
+      box.innerHTML += `<div class="bg-blue-50 text-blue-950 p-2.5 rounded-xl border border-blue-100 ml-6 whitespace-pre-line">${aiReply}</div>`;
       box.scrollTop = box.scrollHeight;
     }
 
+    // ==================== پنل دانش‌آموز ====================
     function showStudentTab(tab) {
-      ["plan", "daily", "status"].forEach(t => document.getElementById(`student-tab-${t}`).classList.toggle("hidden", t !== tab));
+      ["plan", "daily", "history", "exams", "status"].forEach(t => {
+        document.getElementById(`student-tab-${t}`).classList.toggle("hidden", t !== tab);
+      });
+      updateTabButtonStyles("studentNavButtons", tab);
+      if (tab === "history") renderStudentHistory();
+      if (tab === "exams") renderStudentExams();
       if (tab === "status") renderStudentStatus();
     }
 
-    function renderStudentAll() { renderStudentLatestPlan(); renderStudentStatus(); }
+    function renderStudentAll() {
+      renderStudentLatestPlan();
+      renderStudentHistory();
+      renderStudentExams();
+      renderStudentStatus();
+    }
 
     function renderStudentLatestPlan() {
-      const myPlans = state.weeklyPlans.filter(p => p.studentUsername === state.currentUser.username);
+      const myPlans = state.weeklyPlans.filter(p => String(p.studentUsername).trim() === String(state.currentUser.username).trim());
       const latest = myPlans[myPlans.length - 1];
       const tbody = document.getElementById("studentPlanTable");
       const meta = document.getElementById("studentPlanMeta");
@@ -918,6 +1830,15 @@
         <td class="p-2"><input type="number" min="0" value="0" oninput="calcDailyUnanswered(this)" class="w-full p-2 border border-emerald-200 rounded-lg text-xs md:text-sm text-center d-correct" /></td>
         <td class="p-2"><input type="number" min="0" value="0" oninput="calcDailyUnanswered(this)" class="w-full p-2 border border-rose-200 rounded-lg text-xs md:text-sm text-center d-wrong" /></td>
         <td class="p-2"><input type="number" readonly value="0" class="w-full p-2 border border-slate-200 rounded-lg text-xs md:text-sm text-center bg-slate-50 font-bold d-unans" /></td>
+        <td class="p-2">
+          <select class="w-full p-2 border border-slate-200 rounded-lg text-xs bg-white d-status">
+            <option value="completed">اجرای کامل</option>
+            <option value="partial">اجرای ناقص</option>
+            <option value="shifted">جابه‌جا‌شده</option>
+            <option value="dropped">حذف‌شده</option>
+            <option value="off_plan">خارج از برنامه</option>
+          </select>
+        </td>
         <td class="p-2 text-center"><button type="button" onclick="removeDailyRow(this)" class="text-rose-600 font-bold text-base">×</button></td>
       `;
       tbody.appendChild(tr);
@@ -935,7 +1856,7 @@
 
     async function submitStudentDailyReport(e) {
       e.preventDefault();
-      const jalaliDate = document.getElementById("studentReportDate").value.trim();
+      const jalaliDate = normalizeJalaliDate(document.getElementById("studentReportDate").value);
       const msgEl = document.getElementById("studentDailyMsg");
       let valid = true;
       const rows = Array.from(document.querySelectorAll("#studentDailyRows tr")).map(tr => {
@@ -944,7 +1865,16 @@
         const wrg = Number(tr.querySelector(".d-wrong").value) || 0;
         const unans = tot - (cor + wrg);
         if (unans < 0) valid = false;
-        return { subject: tr.querySelector(".d-subject").value.trim(), topic: tr.querySelector(".d-topic").value.trim(), studyTime: Number(tr.querySelector(".d-time").value) || 0, totalTests: tot, correctTests: cor, wrongTests: wrg, unansweredTests: unans };
+        return {
+          subject: tr.querySelector(".d-subject").value.trim(),
+          topic: tr.querySelector(".d-topic").value.trim(),
+          studyTime: Number(tr.querySelector(".d-time").value) || 0,
+          totalTests: tot,
+          correctTests: cor,
+          wrongTests: wrg,
+          unansweredTests: unans,
+          boxStatus: tr.querySelector(".d-status").value
+        };
       });
       if (!valid) {
         msgEl.className = "text-xs font-bold p-3 rounded-xl text-center bg-rose-50 text-rose-700 border border-rose-200";
@@ -952,8 +1882,17 @@
         msgEl.classList.remove("hidden");
         return;
       }
-      const report = { studentUsername: state.currentUser.username, studentName: state.currentUser.fullName, coachUsername: state.currentUser.coachUsername, jalaliDate, rows };
+      const report = {
+        studentUsername: state.currentUser.username,
+        studentName: state.currentUser.fullName,
+        coachUsername: state.currentUser.coachUsername || "",
+        jalaliDate,
+        rows
+      };
       state.dailyReports.push(report);
+      renderStudentStatus();
+      renderStudentHistory();
+
       await postToSheet({ action: "saveDailyReport", report });
       msgEl.className = "text-xs font-bold p-3 rounded-xl text-center bg-emerald-50 text-emerald-700 border border-emerald-200";
       msgEl.textContent = "گزارش روزانه ثبت و ارسال شد.";
@@ -962,23 +1901,123 @@
       document.getElementById("studentDailyRows").innerHTML = "";
       addStudentDailyRow();
       renderStudentStatus();
+      renderStudentHistory();
+    }
+
+    function renderStudentHistory() {
+      const myReports = state.dailyReports.filter(r => String(r.studentUsername).trim() === String(state.currentUser.username).trim());
+      const statusLabels = { completed: "اجرای کامل", partial: "اجرای ناقص", dropped: "حذف‌شده", shifted: "جابه‌جا‌شده", off_plan: "خارج از برنامه" };
+      const flat = [];
+      myReports.forEach(rep => {
+        (rep.rows || []).forEach(row => {
+          flat.push({ ...row, date: rep.jalaliDate });
+        });
+      });
+
+      document.getElementById("studentHistoryTable").innerHTML = flat.map(r => {
+        const tot = Number(r.totalTests) || 0;
+        const cor = Number(r.correctTests) || 0;
+        const wrg = Number(r.wrongTests) || 0;
+        const unans = r.unansweredTests !== undefined ? r.unansweredTests : Math.max(0, tot - (cor + wrg));
+        return `
+          <tr>
+            <td class="p-2.5 font-bold">${r.date}</td>
+            <td class="p-2.5">${r.subject}</td>
+            <td class="p-2.5">${r.topic}</td>
+            <td class="p-2.5">${r.studyTime}</td>
+            <td class="p-2.5">${tot}</td>
+            <td class="p-2.5 text-emerald-700 font-bold">${cor}</td>
+            <td class="p-2.5 text-rose-600 font-bold">${wrg}</td>
+            <td class="p-2.5">${unans}</td>
+            <td class="p-2.5">${statusLabels[r.boxStatus] || "اجرای کامل"}</td>
+          </tr>`;
+      }).join("") || `<tr><td colspan="9" class="p-4 text-center text-slate-400">هنوز گزارشی ثبت نشده است.</td></tr>`;
+    }
+
+    function addExamSubjectRow() {
+      const tbody = document.getElementById("studentExamSubjectsBody");
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td class="p-2"><input type="text" required placeholder="نام درس (مثلاً ریاضی)" class="w-full p-2 border border-slate-200 rounded-lg text-xs md:text-sm ex-subject" /></td>
+        <td class="p-2"><input type="number" min="0" max="100" step="0.1" required placeholder="درصد" class="w-full p-2 border border-slate-200 rounded-lg text-xs md:text-sm text-center ex-percent" /></td>
+        <td class="p-2 text-center"><button type="button" onclick="removeExamSubjectRow(this)" class="text-rose-600 font-bold text-base">×</button></td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    function removeExamSubjectRow(btn) {
+      const tbody = document.getElementById("studentExamSubjectsBody");
+      if (tbody.children.length > 1) btn.closest("tr").remove();
+    }
+
+    async function submitStudentExam(e) {
+      e.preventDefault();
+      const examTitle = document.getElementById("examTitleInput").value.trim();
+      const jalaliDate = normalizeJalaliDate(document.getElementById("examDateInput").value);
+      const score = document.getElementById("examScoreInput").value.trim();
+      const note = document.getElementById("examNoteInput").value.trim();
+      const msgEl = document.getElementById("studentExamMsg");
+
+      const subjects = Array.from(document.querySelectorAll("#studentExamSubjectsBody tr")).map(tr => ({
+        subject: tr.querySelector(".ex-subject").value.trim(),
+        percent: Number(tr.querySelector(".ex-percent").value) || 0
+      }));
+
+      const exam = {
+        id: `exam_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        studentUsername: state.currentUser.username,
+        studentName: state.currentUser.fullName,
+        coachUsername: state.currentUser.coachUsername || "",
+        examTitle,
+        jalaliDate,
+        score,
+        subjects,
+        note
+      };
+
+      state.periodicExams.push(exam);
+      saveLocalExams(state.periodicExams);
+      renderStudentExams();
+
+      msgEl.className = "text-xs font-bold p-3 rounded-xl text-center bg-emerald-50 text-emerald-700 border border-emerald-200";
+      msgEl.textContent = "گزارش آزمون ادواری ثبت شد.";
+      msgEl.classList.remove("hidden");
+      document.getElementById("studentExamForm").reset();
+      document.getElementById("studentExamSubjectsBody").innerHTML = "";
+      addExamSubjectRow();
+    }
+
+    function renderStudentExams() {
+      const myExams = state.periodicExams.filter(ex => ex.studentUsername === state.currentUser.username);
+      document.getElementById("studentExamsTable").innerHTML = myExams.map(ex => {
+        const subsText = (ex.subjects || []).map(s => `${s.subject}: ${s.percent}%`).join(" | ") || "-";
+        return `
+          <tr>
+            <td class="p-2.5 font-bold">${ex.examTitle}</td>
+            <td class="p-2.5">${ex.jalaliDate}</td>
+            <td class="p-2.5">${ex.score || "-"}</td>
+            <td class="p-2.5 text-xs">${subsText}</td>
+            <td class="p-2.5 text-xs text-slate-600">${ex.note || "-"}</td>
+          </tr>`;
+      }).join("") || `<tr><td colspan="5" class="p-4 text-center text-slate-400">هنوز آزمون ادواری ثبت نکرده‌اید.</td></tr>`;
     }
 
     function renderStudentStatus() {
-      const myReports = state.dailyReports.filter(r => r.studentUsername === state.currentUser.username);
-      const uniqueDays = new Set(myReports.map(r => r.jalaliDate)).size || 1;
-      let totalMin = 0, totalTests = 0, totalCorrect = 0;
+      const m = compute28Metrics({ studentUsernames: [state.currentUser.username] });
+      document.getElementById("stAvgStudy").textContent = `${m.avgDailyStudy} دقیقه`;
+      document.getElementById("stAvgTests").textContent = Math.round(m.totalTestsSolved / Math.max(1, m.activeDays));
+      document.getElementById("stAccuracy").textContent = `${m.accuracyRate}%`;
+
       const bySubject = {};
+      const myReports = state.dailyReports.filter(r => String(r.studentUsername).trim() === String(state.currentUser.username).trim());
       myReports.forEach(rep => (rep.rows || []).forEach(row => {
-        const m = Number(row.studyTime) || 0, t = Number(row.totalTests) || 0, c = Number(row.correctTests) || 0;
-        totalMin += m; totalTests += t; totalCorrect += c;
         const s = row.subject || "عمومی";
         if (!bySubject[s]) bySubject[s] = { time: 0, tests: 0, correct: 0 };
-        bySubject[s].time += m; bySubject[s].tests += t; bySubject[s].correct += c;
+        bySubject[s].time += Number(row.studyTime) || 0;
+        bySubject[s].tests += Number(row.totalTests) || 0;
+        bySubject[s].correct += Number(row.correctTests) || 0;
       }));
-      document.getElementById("stAvgStudy").textContent = `${Math.round(totalMin / uniqueDays)} دقیقه`;
-      document.getElementById("stAvgTests").textContent = Math.round(totalTests / uniqueDays);
-      document.getElementById("stAccuracy").textContent = totalTests > 0 ? `${((totalCorrect / totalTests) * 100).toFixed(1)}%` : "0%";
+
       const subjects = Object.keys(bySubject);
       let fav = "-", best = "-", bestRate = -1, maxTime = -1;
       subjects.forEach(s => {
@@ -988,17 +2027,33 @@
       });
       document.getElementById("stFavSubject").textContent = fav;
       document.getElementById("stBestSubject").textContent = best;
+
+      const times = subjects.map(s => bySubject[s].time);
+      const corrs = subjects.map(s => bySubject[s].correct);
+      const maxVal = Math.max(10, ...times, ...corrs);
       drawChart("studentStatusChart", "bar", subjects, [
-        { label: "زمان مطالعه (دقیقه)", data: subjects.map(s => bySubject[s].time), backgroundColor: "#10b981" },
-        { label: "تست درست", data: subjects.map(s => bySubject[s].correct), backgroundColor: "#4f46e5" }
-      ]);
+        { label: "زمان مطالعه (دقیقه)", data: times, backgroundColor: "#10b981" },
+        { label: "تست درست", data: corrs, backgroundColor: "#2563eb" }
+      ], maxVal * 1.5);
     }
 
-    function drawChart(canvasId, type, labels, datasets) {
+    function drawChart(canvasId, type, labels, datasets, suggestedMax = null) {
       const ctx = document.getElementById(canvasId);
       if (!ctx) return;
       if (charts[canvasId]) charts[canvasId].destroy();
-      charts[canvasId] = new Chart(ctx, { type, data: { labels, datasets }, options: { responsive: true, plugins: { legend: { position: "top" } } } });
+      const scales = { y: { beginAtZero: true } };
+      if (suggestedMax !== null && suggestedMax > 0) {
+        scales.y.suggestedMax = suggestedMax;
+      }
+      charts[canvasId] = new Chart(ctx, {
+        type,
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          plugins: { legend: { position: "top" } },
+          scales
+        }
+      });
     }
   </script>
 </body>
