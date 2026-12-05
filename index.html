@@ -63,14 +63,14 @@
       <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-3.5">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">نام کاربری</label>
-          <input type="text" id="loginUsername" required autocomplete="off" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition" />
+          <input type="text" id="loginUsername" required autocomplete="username" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">رمز عبور</label>
-          <input type="password" id="loginPassword" required autocomplete="off" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition" />
+          <input type="password" id="loginPassword" required autocomplete="current-password" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition" />
         </div>
         <div id="loginError" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 p-2.5 rounded-xl text-center"></div>
-        <button type="submit" id="loginBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold py-2.5 rounded-xl transition">
+        <button type="submit" id="loginBtn" class="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-bold py-2.5 rounded-xl transition">
           ورود به حساب
         </button>
       </form>
@@ -88,7 +88,7 @@
         <input type="hidden" id="editOriginalUsername" />
         <input type="hidden" id="editUserRole" />
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">نام</label>
+          <label class="block text-xs font-bold text-slate-700 mb-1">نام و نام خانوادگی</label>
           <input type="text" id="editUserFullName" required class="w-full p-2.5 border border-slate-200 rounded-xl text-xs md:text-sm" />
         </div>
         <div>
@@ -96,8 +96,8 @@
           <input type="text" id="editUserUsername" required class="w-full p-2.5 border border-slate-200 rounded-xl text-xs md:text-sm" />
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">رمز عبور</label>
-          <input type="text" id="editUserPassword" required class="w-full p-2.5 border border-slate-200 rounded-xl text-xs md:text-sm" />
+          <label class="block text-xs font-bold text-slate-700 mb-1">رمز عبور جدید (در صورت عدم تغییر خالی بگذارید)</label>
+          <input type="text" id="editUserPassword" placeholder="رمز عبور جدید..." class="w-full p-2.5 border border-slate-200 rounded-xl text-xs md:text-sm" />
         </div>
         <div id="editCoachSelectWrap" class="hidden">
           <label class="block text-xs font-bold text-slate-700 mb-1">مربی مربوطه</label>
@@ -105,7 +105,7 @@
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeEditUserModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">انصراف</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">ذخیره تغییرات</button>
+          <button type="submit" id="saveEditUserBtn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold">ذخیره تغییرات</button>
         </div>
       </form>
     </div>
@@ -122,6 +122,7 @@
         <button data-tab="coaches" onclick="showAdminTab('coaches')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">مربیان و برنامه‌ها</button>
         <button data-tab="analytics" onclick="showAdminTab('analytics')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">تحلیل و نمودار</button>
         <button data-tab="students" onclick="showAdminTab('students')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">دانش‌آموزان</button>
+        <button onclick="syncAllData()" class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg text-xs font-bold">به‌روزرسانی</button>
         <button onclick="logout()" class="bg-rose-600 hover:bg-rose-700 px-3 py-1.5 rounded-lg text-xs font-bold">خروج</button>
       </div>
     </header>
@@ -134,7 +135,7 @@
             <input type="text" id="newCoachName" required placeholder="نام و نام خانوادگی مربی" class="p-2.5 border border-slate-200 rounded-xl text-xs md:text-sm" />
             <input type="text" id="newCoachUser" required placeholder="نام کاربری یکتا" class="p-2.5 border border-slate-200 rounded-xl text-xs md:text-sm" />
             <input type="text" id="newCoachPass" required placeholder="رمز عبور" class="p-2.5 border border-slate-200 rounded-xl text-xs md:text-sm" />
-            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl py-2.5 text-xs md:text-sm">ثبت مربی</button>
+            <button type="submit" id="createCoachBtn" class="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold rounded-xl py-2.5 text-xs md:text-sm">ثبت مربی</button>
           </form>
         </div>
 
@@ -146,8 +147,7 @@
                 <tr>
                   <th class="p-2.5">نام مربی</th>
                   <th class="p-2.5">نام کاربری</th>
-                  <th class="p-2.5">رمز عبور</th>
-                  <th class="p-2.5">دانش‌آموز</th>
+                  <th class="p-2.5">تعداد دانش‌آموز</th>
                   <th class="p-2.5">برنامه هفتگی</th>
                   <th class="p-2.5">نرخ تحقق زمانی</th>
                   <th class="p-2.5">عملیات</th>
@@ -163,10 +163,10 @@
         <div class="soft-card p-4 md:p-5 grid grid-cols-1 md:grid-cols-5 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">انتخاب مربی</label>
-            <select id="adminAnalyticsCoach" onchange="renderAdminAnalytics()" class="w-full p-2.5 border border-slate-200 rounded-xl bg-white text-xs md:text-sm"></select>
+            <select id="adminAnalyticsCoach" onchange="onAdminCoachFilterChange()" class="w-full p-2.5 border border-slate-200 rounded-xl bg-white text-xs md:text-sm"></select>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">دانش‌آموز (اختیاری - کل اگر همه)</label>
+            <label class="block text-xs font-bold text-slate-600 mb-1">دانش‌آموز (اختیاری)</label>
             <select id="adminAnalyticsStudent" onchange="renderAdminAnalytics()" class="w-full p-2.5 border border-slate-200 rounded-xl bg-white text-xs md:text-sm">
               <option value="ALL">همه دانش‌آموزان محدوده</option>
             </select>
@@ -263,7 +263,7 @@
             <input type="text" id="newStudentUser" required placeholder="نام کاربری یکتا" class="p-2.5 border border-slate-200 rounded-xl text-xs md:text-sm" />
             <input type="text" id="newStudentPass" required placeholder="رمز عبور" class="p-2.5 border border-slate-200 rounded-xl text-xs md:text-sm" />
             <select id="newStudentCoach" required class="p-2.5 border border-slate-200 rounded-xl bg-white text-xs md:text-sm"></select>
-            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl py-2.5 text-xs md:text-sm">ثبت دانش‌آموز</button>
+            <button type="submit" id="createStudentBtn" class="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold rounded-xl py-2.5 text-xs md:text-sm">ثبت دانش‌آموز</button>
           </form>
         </div>
 
@@ -275,7 +275,6 @@
                 <tr>
                   <th class="p-2.5">نام دانش‌آموز</th>
                   <th class="p-2.5">نام کاربری</th>
-                  <th class="p-2.5">رمز عبور</th>
                   <th class="p-2.5">مربی مربوطه</th>
                   <th class="p-2.5">عملیات</th>
                 </tr>
@@ -301,6 +300,7 @@
         <button data-tab="reports" onclick="showCoachTab('reports')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">گزارش‌های روزانه</button>
         <button data-tab="exams" onclick="showCoachTab('exams')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">آزمون‌های ادواری</button>
         <button data-tab="kpis" onclick="showCoachTab('kpis')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">۲۸ شاخص آماری</button>
+        <button onclick="syncAllData()" class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg text-xs font-bold">به‌روزرسانی</button>
         <button onclick="logout()" class="bg-rose-600 hover:bg-rose-700 px-3 py-1.5 rounded-lg text-xs font-bold">خروج</button>
       </div>
     </header>
@@ -341,28 +341,28 @@
 
           <div class="flex flex-wrap justify-between items-center gap-2">
             <button type="button" onclick="addPlanRow()" class="bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 px-3.5 py-2 rounded-xl text-xs font-bold">+ افزودن ردیف</button>
-            <button type="button" onclick="saveWeeklyPlan()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-xl text-xs font-bold">ارسال برنامه هفتگی</button>
+            <button type="button" id="savePlanBtn" onclick="saveWeeklyPlan()" class="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-5 py-2 rounded-xl text-xs font-bold">ارسال برنامه هفتگی</button>
           </div>
           <div id="planStatusMsg" class="hidden text-xs font-bold p-3 rounded-xl text-center"></div>
         </div>
 
         <div class="soft-card p-4 md:p-5 flex flex-col justify-between">
           <div>
-            <h3 class="font-bold text-sm md:text-base text-slate-900 mb-1">دستیار هوش مصنوعی مربی</h3>
-            <p class="text-xs text-slate-500 mb-2">تحلیل واقعی بر اساس گزارش‌ها، برنامه و آزمون‌های دانش‌آموز</p>
+            <h3 class="font-bold text-sm md:text-base text-slate-900 mb-1">دستیار هوشمند تحلیل‌گر مربی</h3>
+            <p class="text-xs text-slate-500 mb-2">تحلیل داده‌محور بر اساس گزارش‌ها، برنامه و آزمون‌های دانش‌آموز</p>
             <div class="mb-2.5">
               <label class="block text-[11px] font-bold text-slate-600 mb-1">انتخاب دانش‌آموز برای تحلیل:</label>
               <select id="aiStudentSelect" class="w-full p-2 border border-slate-200 rounded-xl bg-white text-xs"></select>
             </div>
             <div id="aiChatBox" class="h-56 overflow-y-auto bg-slate-50 border border-slate-200/70 rounded-xl p-3 space-y-2.5 text-xs mb-3">
               <div class="bg-blue-50 text-blue-950 p-2.5 rounded-xl border border-blue-100">
-                سلام مربی! دانش‌آموز مورد نظر را انتخاب کنید و درباره درصدها، زمان مطالعه، تحقق برنامه یا آزمون‌های ادواری بپرسید تا بر اساس داده‌های واقعی او پاسخ دهم.
+                سلام مربی! دانش‌آموز مورد نظر را انتخاب کنید و درباره «آزمون‌ها»، «نقاط ضعف و قوت دروس»، «نظم و استمرار مطالعه» یا «تحقق برنامه» بپرسید.
               </div>
             </div>
           </div>
           <form onsubmit="askCoachAI(event)" class="flex gap-2">
-            <input type="text" id="aiInput" required placeholder="سوال خود را بنویسید..." class="flex-1 p-2.5 border border-slate-200 rounded-xl text-xs outline-none focus:border-blue-500" />
-            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2.5 rounded-xl text-xs font-bold">ارسال</button>
+            <input type="text" id="aiInput" required placeholder="سوال تحلیلی خود را بنویسید..." class="flex-1 p-2.5 border border-slate-200 rounded-xl text-xs outline-none focus:border-blue-500" />
+            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2.5 rounded-xl text-xs font-bold">تحلیل</button>
           </form>
         </div>
       </section>
@@ -530,6 +530,7 @@
         <button data-tab="history" onclick="showStudentTab('history')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">سابقه گزارش‌های تحصیلی</button>
         <button data-tab="exams" onclick="showStudentTab('exams')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">آزمون‌های ادواری</button>
         <button data-tab="status" onclick="showStudentTab('status')" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">وضعیت تحصیلی</button>
+        <button onclick="syncAllData()" class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg text-xs font-bold">به‌روزرسانی</button>
         <button onclick="logout()" class="bg-rose-600 hover:bg-rose-700 px-3 py-1.5 rounded-lg text-xs font-bold">خروج</button>
       </div>
     </header>
@@ -585,7 +586,7 @@
 
           <div class="flex flex-wrap justify-between items-center gap-2">
             <button type="button" onclick="addStudentDailyRow()" class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-3.5 py-2 rounded-xl text-xs font-bold">+ افزودن درس</button>
-            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-xl text-xs font-bold">ارسال گزارش</button>
+            <button type="submit" id="submitDailyReportBtn" class="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-5 py-2 rounded-xl text-xs font-bold">ارسال گزارش</button>
           </div>
           <div id="studentDailyMsg" class="hidden text-xs font-bold p-3 rounded-xl text-center"></div>
         </form>
@@ -640,7 +641,7 @@
                 <thead class="bg-slate-50 text-slate-600 font-bold border-b">
                   <tr>
                     <th class="p-2">نام درس</th>
-                    <th class="p-2 w-32">درصد (۰ تا ۱۰۰)</th>
+                    <th class="p-2 w-32">درصد (-۳۳.۳ تا ۱۰۰)</th>
                     <th class="p-2 w-12 text-center">حذف</th>
                   </tr>
                 </thead>
@@ -655,7 +656,7 @@
 
             <div class="flex flex-wrap justify-between items-center gap-2">
               <button type="button" onclick="addExamSubjectRow()" class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-3.5 py-2 rounded-xl text-xs font-bold">+ افزودن درس</button>
-              <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-xl text-xs font-bold">ثبت گزارش آزمون</button>
+              <button type="submit" id="submitExamBtn" class="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-5 py-2 rounded-xl text-xs font-bold">ثبت گزارش آزمون</button>
             </div>
             <div id="studentExamMsg" class="hidden text-xs font-bold p-3 rounded-xl text-center"></div>
           </form>
@@ -714,16 +715,12 @@
 
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbwhJcE8PMphN8RLb-zU_03PRdtCgTLR5lYWonUoPhjaQVsT2Re8N5ihR3j49LezphWxVg/exec";
-    const ADMIN_CREDENTIALS = {
-      username: "alireza@mokhtari110",
-      password: "alireza1384#"
-    };
     const DAYS_OF_WEEK = ["شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"];
-    const SESSION_KEY = "mokhtari_study_session_v2";
-    const EXAMS_STORAGE_KEY = "mokhtari_periodic_exams_v1";
+    const SESSION_KEY = "mokhtari_study_session_v3";
 
     let state = {
       currentUser: null,
+      auth: null,
       users: [],
       weeklyPlans: [],
       dailyReports: [],
@@ -732,6 +729,15 @@
     let charts = {};
 
     jalaliDatepicker.startWatch({ autoShow: true, autoHide: true, hideAfterChange: true, persianDigits: false });
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """)
+        .replace(/'/g, "'");
+    }
 
     function sameUser(a, b) {
       return String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
@@ -756,6 +762,29 @@
       return ascii;
     }
 
+    // تبدیل دقیق تاریخ شمسی به تعداد روز مطلق (با لحاظ کردن ماه‌های ۳۱، ۳۰ و کبیسه)
+    function jalaliToAbsoluteDays(jDate) {
+      const norm = normalizeJalaliDate(jDate);
+      const parts = norm.split("/").map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return null;
+      const [jy, jm, jd] = parts;
+      const isLeap = ((jy + 38) * 31) % 128 < 31;
+      const monthDays = [0, 31, 31, 31, 31, 31, 31, 30, 30, 30, 30, 30, isLeap ? 30 : 29];
+      let daysBeforeMonth = 0;
+      for (let m = 1; m < jm; m++) daysBeforeMonth += monthDays[m];
+      const leapYears = Math.floor(((jy - 1) + 38) * 31 / 128);
+      return (jy - 1) * 365 + leapYears + daysBeforeMonth + jd;
+    }
+
+    // استخراج روز هفته فارسی از تاریخ شمسی (مرجع کالیبره‌شده: 1405/09/07 برابر شنبه)
+    function getJalaliDayName(jDate) {
+      const abs = jalaliToAbsoluteDays(jDate);
+      const refAbs = jalaliToAbsoluteDays("1405/09/07"); // شنبه
+      if (abs === null || refAbs === null) return "";
+      const diff = (((abs - refAbs) % 7) + 7) % 7;
+      return DAYS_OF_WEEK[diff] || "";
+    }
+
     function isDateInRange(rawDate, rawFrom, rawTo) {
       const d = normalizeJalaliDate(rawDate);
       const f = normalizeJalaliDate(rawFrom);
@@ -777,34 +806,19 @@
       });
     }
 
-    function loadLocalExams() {
+    function saveSession(user, auth) {
       try {
-        const raw = localStorage.getItem(EXAMS_STORAGE_KEY);
-        return raw ? JSON.parse(raw) : [];
-      } catch {
-        return [];
-      }
-    }
-
-    function saveLocalExams(exams) {
-      try {
-        localStorage.setItem(EXAMS_STORAGE_KEY, JSON.stringify(exams));
-      } catch {}
-    }
-
-    function saveSession(user) {
-      try {
-        if (user) localStorage.setItem(SESSION_KEY, JSON.stringify(user));
-        else localStorage.removeItem(SESSION_KEY);
+        if (user && auth) sessionStorage.setItem(SESSION_KEY, JSON.stringify({ user, auth }));
+        else sessionStorage.removeItem(SESSION_KEY);
       } catch {}
     }
 
     function loadSession() {
       try {
-        const raw = localStorage.getItem(SESSION_KEY);
+        const raw = sessionStorage.getItem(SESSION_KEY);
         if (!raw) return null;
         const parsed = JSON.parse(raw);
-        return parsed && parsed.role ? parsed : null;
+        return parsed && parsed.user && parsed.auth ? parsed : null;
       } catch {
         return null;
       }
@@ -812,7 +826,6 @@
 
     function openPanelForUser(user) {
       state.currentUser = user;
-      saveSession(user);
       document.getElementById("loginScreen").classList.add("hidden");
       document.getElementById("adminPanel").classList.add("hidden");
       document.getElementById("coachPanel").classList.add("hidden");
@@ -836,103 +849,95 @@
     }
 
     window.addEventListener("DOMContentLoaded", async () => {
-      state.periodicExams = loadLocalExams();
       addPlanRow();
       addStudentDailyRow();
       addExamSubjectRow();
-      const savedUser = loadSession();
-      if (savedUser) {
-        openPanelForUser(savedUser);
+      const saved = loadSession();
+      if (saved) {
+        state.auth = saved.auth;
+        openPanelForUser(saved.user);
+        await syncAllData();
       }
-      await syncAllData();
     });
 
     function normalizeWeeklyPlan(p) {
-      if (!p || typeof p !== "object") {
-        return { coachUsername: "", studentUsername: "", weekStartDate: "", rows: [] };
-      }
-      const keys = Object.keys(p);
-      const guessStudent = keys.find(k => String(k).includes("@")) || "";
-      const guessCoach = keys.find(k => String(k).includes("@") && k !== guessStudent) || "";
-      const guessRows = keys.find(k => String(k).trim().startsWith("[")) || "";
-      const guessDate = keys.find(k => String(k).includes("1405") || String(k).includes("GMT")) || "";
-
-      const studentUsername = String(p.studentUsername || p.student_username || guessStudent || "").trim();
-      const coachUsername = String(p.coachUsername || p.coach_username || guessCoach || "").trim();
-      const rawDate = p.weekStartDate || p.week_start_date || p.startDate || guessDate || "";
-      const rawRows = p.rows || p.rowsJson || p.rows_json || p.items || (guessRows ? p[guessRows] : []);
-
+      if (!p || typeof p !== "object") return { coachUsername: "", studentUsername: "", weekStartDate: "", rows: [] };
       return {
-        coachUsername,
-        studentUsername,
-        weekStartDate: normalizeJalaliDate(rawDate),
-        rows: safeParseArray(rawRows)
+        id: p.id || "",
+        coachUsername: String(p.coachUsername || p.coach_username || "").trim(),
+        studentUsername: String(p.studentUsername || p.student_username || "").trim(),
+        weekStartDate: normalizeJalaliDate(p.weekStartDate || p.week_start_date || ""),
+        rows: safeParseArray(p.rows || p.rowsJson || p.rows_json || [])
       };
     }
 
     function normalizeDailyReport(r) {
-      if (!r || typeof r !== "object") {
-        return { studentUsername: "", studentName: "", coachUsername: "", jalaliDate: "", rows: [] };
-      }
-      const keys = Object.keys(r);
-      const guessStudent = keys.find(k => String(k).includes("@")) || "";
-      const guessRows = keys.find(k => String(k).trim().startsWith("[")) || "";
-      const rawRows = r.rows || r.rowsJson || r.rows_json || r.items || (guessRows ? r[guessRows] : []);
-
+      if (!r || typeof r !== "object") return { studentUsername: "", studentName: "", coachUsername: "", jalaliDate: "", rows: [] };
+      const jDate = normalizeJalaliDate(r.jalaliDate || r.jalali_date || r.date || "");
+      const derivedDay = getJalaliDayName(jDate);
+      const parsedRows = safeParseArray(r.rows || r.rowsJson || r.rows_json || []).map(row => ({
+        ...row,
+        day: row.day || derivedDay
+      }));
       return {
-        studentUsername: String(r.studentUsername || r.student_username || guessStudent || "").trim(),
-        studentName: String(r.studentName || r.student_name || r.fullName || "").trim(),
+        id: r.id || "",
+        studentUsername: String(r.studentUsername || r.student_username || "").trim(),
+        studentName: String(r.studentName || r.student_name || "").trim(),
         coachUsername: String(r.coachUsername || r.coach_username || "").trim(),
-        jalaliDate: normalizeJalaliDate(r.jalaliDate || r.jalali_date || r.date || ""),
-        rows: safeParseArray(rawRows)
+        jalaliDate: jDate,
+        rows: parsedRows
       };
     }
 
-    async function syncAllData() {
-      setSyncText("در حال همگام‌سازی اطلاعات...");
-      if (!API_URL || API_URL === "YOUR_WEB_APP_URL") {
-        setSyncText("حالت آفلاین");
-        return;
-      }
-      try {
-        const res = await fetch(`${API_URL}?t=${Date.now()}`, { method: "GET", cache: "no-store" });
-        const data = await res.json();
-        if (data.status === "success") {
-          state.users = data.users || [];
-          state.weeklyPlans = (data.weeklyPlans || []).map(normalizeWeeklyPlan);
-          state.dailyReports = (data.dailyReports || []).map(normalizeDailyReport);
-          const remoteExams = (data.periodicExams || []).map(ex => ({ ...ex, subjects: safeParseArray(ex.subjectsJson || ex.subjects) }));
-          const localExams = loadLocalExams();
-          const mergedMap = new Map();
-          [...remoteExams, ...localExams].forEach((ex, i) => {
-            const key = ex.id || `${ex.studentUsername}_${ex.examTitle}_${ex.jalaliDate}_${i}`;
-            mergedMap.set(key, ex);
-          });
-          state.periodicExams = Array.from(mergedMap.values());
-          setSyncText("همگام‌سازی انجام شد");
-          refreshActiveViews();
-        } else {
-          setSyncText("خطا در دریافت داده از شیت");
-        }
-      } catch {
-        setSyncText("عدم دسترسی به دیتابیس آنلاین");
-      }
+    function normalizePeriodicExam(ex) {
+      if (!ex || typeof ex !== "object") return { studentUsername: "", examTitle: "", jalaliDate: "", score: "", subjects: [], note: "" };
+      return {
+        id: ex.id || "",
+        studentUsername: String(ex.studentUsername || "").trim(),
+        studentName: String(ex.studentName || "").trim(),
+        coachUsername: String(ex.coachUsername || "").trim(),
+        examTitle: String(ex.examTitle || "").trim(),
+        jalaliDate: normalizeJalaliDate(ex.jalaliDate || ""),
+        score: String(ex.score || "").trim(),
+        subjects: safeParseArray(ex.subjectsJson || ex.subjects || []),
+        note: String(ex.note || "").trim()
+      };
     }
 
-    async function postToSheet(payload) {
-      if (!API_URL || API_URL === "YOUR_WEB_APP_URL") return;
-      setSyncText("در حال ذخیره در دیتابیس...");
+    function applyServerPayload(data) {
+      state.users = data.users || [];
+      state.weeklyPlans = (data.weeklyPlans || []).map(normalizeWeeklyPlan);
+      state.dailyReports = (data.dailyReports || []).map(normalizeDailyReport);
+      state.periodicExams = (data.periodicExams || []).map(normalizePeriodicExam);
+      refreshActiveViews();
+    }
+
+    async function callApi(payload) {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ ...payload, auth: state.auth })
+      });
+      const data = await res.json();
+      if (data.status === "unauthorized") {
+        logout();
+        throw new Error(data.message || "نشست کاربری منقضی شده است.");
+      }
+      if (data.status !== "success") {
+        throw new Error(data.message || "خطا در ارتباط با سرور");
+      }
+      return data;
+    }
+
+    async function syncAllData() {
+      if (!state.auth) return;
+      setSyncText("در حال همگام‌سازی...");
       try {
-        await fetch(API_URL, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(payload)
-        });
-        await new Promise(r => setTimeout(r, 1100));
-        await syncAllData();
-      } catch {
-        setSyncText("خطا در ارسال داده به شیت");
+        const data = await callApi({ action: "sync" });
+        applyServerPayload(data);
+        setSyncText("همگام‌سازی انجام شد");
+      } catch (err) {
+        setSyncText(err.message || "خطا در همگام‌سازی");
       }
     }
 
@@ -950,32 +955,38 @@
 
     async function handleLogin(e) {
       e.preventDefault();
+      const btn = document.getElementById("loginBtn");
       const username = document.getElementById("loginUsername").value.trim();
       const password = document.getElementById("loginPassword").value;
       const errBox = document.getElementById("loginError");
       errBox.classList.add("hidden");
 
-      if (sameUser(username, ADMIN_CREDENTIALS.username) && password === ADMIN_CREDENTIALS.password) {
-        openPanelForUser({ role: "admin", username, fullName: "مدیر کل" });
-        await syncAllData();
-        renderAdminAll();
-        return;
-      }
-
-      if (state.users.length === 0) await syncAllData();
-      const found = state.users.find(u => sameUser(u.username, username) && String(u.password) === password);
-      if (!found) {
-        errBox.textContent = "نام کاربری یا رمز عبور نادرست است.";
+      btn.disabled = true;
+      btn.textContent = "در حال بررسی...";
+      try {
+        state.auth = { username, password };
+        const data = await callApi({ action: "login" });
+        saveSession(data.user, state.auth);
+        openPanelForUser(data.user);
+        applyServerPayload(data);
+      } catch (err) {
+        state.auth = null;
+        errBox.textContent = err.message || "نام کاربری یا رمز عبور نادرست است.";
         errBox.classList.remove("hidden");
-        return;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "ورود به حساب";
       }
-
-      openPanelForUser(found);
     }
 
     function logout() {
       state.currentUser = null;
-      saveSession(null);
+      state.auth = null;
+      state.users = [];
+      state.weeklyPlans = [];
+      state.dailyReports = [];
+      state.periodicExams = [];
+      saveSession(null, null);
       document.getElementById("loginForm").reset();
       document.getElementById("adminPanel").classList.add("hidden");
       document.getElementById("coachPanel").classList.add("hidden");
@@ -1027,15 +1038,14 @@
       const dayPlanVsActual = {};
 
       plans.forEach(p => {
-        const rows = p.rows || [];
-        rows.forEach(r => {
+        (p.rows || []).forEach(r => {
           totalPlanBoxes++;
           const pMin = Number(r.studyTime) || 0;
           const pTst = Number(r.totalTests) || 0;
           plannedMinutesTotal += pMin;
           plannedTestsTotal += pTst;
           const subj = (r.subject || "سایر").trim();
-          const day = (r.day || p.weekStartDate || "نامشخص").trim();
+          const day = (r.day || "نامشخص").trim();
           if (!subjectPlanVsActual[subj]) subjectPlanVsActual[subj] = { plannedMin: 0, actualMin: 0 };
           subjectPlanVsActual[subj].plannedMin += pMin;
           if (!dayPlanVsActual[day]) dayPlanVsActual[day] = { plannedVol: 0, actualVol: 0 };
@@ -1045,8 +1055,8 @@
 
       reports.forEach(rep => {
         const dKey = normalizeJalaliDate(rep.jalaliDate) || "نامشخص";
-        const rows = rep.rows || [];
-        rows.forEach(row => {
+        const derivedDay = getJalaliDayName(dKey);
+        (rep.rows || []).forEach(row => {
           totalActualActivities++;
           const min = Number(row.studyTime) || 0;
           const tot = Number(row.totalTests) || 0;
@@ -1055,7 +1065,7 @@
           const unans = row.unansweredTests !== undefined ? Number(row.unansweredTests) : Math.max(0, tot - (cor + wrg));
           const status = row.boxStatus || "completed";
 
-          if (min > 0 || tot > 0 || status === "completed" || status === "partial" || status === "shifted") {
+          if (min > 0 || tot > 0 || ["completed", "partial", "shifted"].includes(status)) {
             activeDatesSet.add(dKey);
           }
           if (min > 0) {
@@ -1074,7 +1084,7 @@
           if (!subjectPlanVsActual[subj]) subjectPlanVsActual[subj] = { plannedMin: 0, actualMin: 0 };
           subjectPlanVsActual[subj].actualMin += min;
 
-          const dayKey = (row.day || dKey).trim();
+          const dayKey = (row.day || derivedDay || "نامشخص").trim();
           if (!dayPlanVsActual[dayKey]) dayPlanVsActual[dayKey] = { plannedVol: 0, actualVol: 0 };
           dayPlanVsActual[dayKey].actualVol += min + (cor + wrg + unans);
 
@@ -1125,17 +1135,19 @@
         minStudyDay = `${dayEntries[dayEntries.length - 1][0]} (${dayEntries[dayEntries.length - 1][1]} دق)`;
       }
 
-      const sortedDates = Array.from(activeDatesSet).filter(d => d !== "نامشخص").sort();
-      let maxStreak = sortedDates.length > 0 ? 1 : 0;
-      let curStreak = sortedDates.length > 0 ? 1 : 0;
-      for (let i = 1; i < sortedDates.length; i++) {
-        const p1 = sortedDates[i - 1].split("/").map(Number);
-        const p2 = sortedDates[i].split("/").map(Number);
-        const diffApprox = (p2[0] - p1[0]) * 365 + (p2[1] - p1[1]) * 30 + (p2[2] - p1[2]);
-        if (diffApprox === 1) {
+      // محاسبه دقیق زنجیره استمرار مطالعه با تبدیل دقیق تاریخ شمسی
+      const sortedAbsDays = Array.from(activeDatesSet)
+        .map(d => jalaliToAbsoluteDays(d))
+        .filter(n => n !== null)
+        .sort((a, b) => a - b);
+
+      let maxStreak = sortedAbsDays.length > 0 ? 1 : 0;
+      let curStreak = sortedAbsDays.length > 0 ? 1 : 0;
+      for (let i = 1; i < sortedAbsDays.length; i++) {
+        if (sortedAbsDays[i] - sortedAbsDays[i - 1] === 1) {
           curStreak++;
           if (curStreak > maxStreak) maxStreak = curStreak;
-        } else {
+        } else if (sortedAbsDays[i] !== sortedAbsDays[i - 1]) {
           curStreak = 1;
         }
       }
@@ -1166,6 +1178,7 @@
         .sort((a, b) => b.diff - a.diff)[0];
 
       const topDayDeviation = Object.entries(dayPlanVsActual)
+        .filter(([day]) => day !== "نامشخص")
         .map(([day, v]) => ({ day, diff: Math.abs(v.actualVol - v.plannedVol), rawDiff: v.actualVol - v.plannedVol }))
         .sort((a, b) => b.diff - a.diff)[0];
 
@@ -1240,8 +1253,8 @@
       ];
       grid.innerHTML = cards.map(([title, val]) => `
         <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70">
-          <div class="text-[11px] font-bold text-slate-500">${title}</div>
-          <div class="text-xs md:text-sm font-extrabold text-slate-900 mt-1">${val}</div>
+          <div class="text-[11px] font-bold text-slate-500">${escapeHtml(title)}</div>
+          <div class="text-xs md:text-sm font-extrabold text-slate-900 mt-1">${escapeHtml(val)}</div>
         </div>
       `).join("");
     }
@@ -1254,6 +1267,16 @@
       if (tab === "analytics") renderAdminAnalytics();
     }
 
+    function onAdminCoachFilterChange() {
+      const coaches = state.users.filter(u => u.role === "coach");
+      const students = state.users.filter(u => u.role === "student");
+      const selectedCoachVal = document.getElementById("adminAnalyticsCoach").value;
+      const filteredStudents = students.filter(s => selectedCoachVal === "ALL" || sameUser(s.coachUsername, selectedCoachVal));
+      document.getElementById("adminAnalyticsStudent").innerHTML = `<option value="ALL">همه دانش‌آموزان محدوده</option>` +
+        filteredStudents.map(s => `<option value="${escapeHtml(s.username)}">${escapeHtml(s.fullName)} (${escapeHtml(s.username)})</option>`).join("");
+      renderAdminAnalytics();
+    }
+
     function renderAdminAll() {
       const coaches = state.users.filter(u => u.role === "coach");
       const students = state.users.filter(u => u.role === "student");
@@ -1264,32 +1287,33 @@
         const metrics = compute28Metrics({ studentUsernames: myStudents.map(s => s.username), coachUsernames: [c.username] });
         return `
           <tr>
-            <td class="p-2.5 font-bold">${c.fullName}</td>
-            <td class="p-2.5">${c.username}</td>
-            <td class="p-2.5">${c.password}</td>
+            <td class="p-2.5 font-bold">${escapeHtml(c.fullName)}</td>
+            <td class="p-2.5">${escapeHtml(c.username)}</td>
             <td class="p-2.5">${myStudents.length}</td>
             <td class="p-2.5">${myPlans.length}</td>
             <td class="p-2.5 font-bold text-blue-700">${metrics.timeFulfillment}%</td>
             <td class="p-2.5 space-x-2 space-x-reverse">
-              <button onclick="openEditUserModal('${c.username}')" class="text-blue-600 hover:underline font-bold text-xs">ویرایش</button>
-              <button onclick="deleteUser('${c.username}')" class="text-rose-600 hover:underline font-bold text-xs">حذف</button>
+              <button onclick="openEditUserModal('${escapeHtml(c.username)}')" class="text-blue-600 hover:underline font-bold text-xs">ویرایش</button>
+              <button onclick="deleteUser('${escapeHtml(c.username)}')" class="text-rose-600 hover:underline font-bold text-xs">حذف</button>
             </td>
           </tr>`;
-      }).join("") || `<tr><td colspan="7" class="p-4 text-center text-slate-400">هنوز مربی ثبت نشده است.</td></tr>`;
+      }).join("") || `<tr><td colspan="6" class="p-4 text-center text-slate-400">هنوز مربی ثبت نشده است.</td></tr>`;
 
       document.getElementById("newStudentCoach").innerHTML = `<option value="">انتخاب مربی...</option>` +
-        coaches.map(c => `<option value="${c.username}">${c.fullName} (${c.username})</option>`).join("");
+        coaches.map(c => `<option value="${escapeHtml(c.username)}">${escapeHtml(c.fullName)} (${escapeHtml(c.username)})</option>`).join("");
 
       const prevCoach = document.getElementById("adminAnalyticsCoach").value;
       document.getElementById("adminAnalyticsCoach").innerHTML = `<option value="ALL">همه مربیان</option>` +
-        coaches.map(c => `<option value="${c.username}">${c.fullName}</option>`).join("");
-      if (prevCoach) document.getElementById("adminAnalyticsCoach").value = prevCoach;
+        coaches.map(c => `<option value="${escapeHtml(c.username)}">${escapeHtml(c.fullName)}</option>`).join("");
+      if (prevCoach && (prevCoach === "ALL" || coaches.some(c => sameUser(c.username, prevCoach)))) {
+        document.getElementById("adminAnalyticsCoach").value = prevCoach;
+      }
 
       const selectedCoachVal = document.getElementById("adminAnalyticsCoach").value;
       const filteredStudentsForSelect = students.filter(s => selectedCoachVal === "ALL" || sameUser(s.coachUsername, selectedCoachVal));
       const prevStudent = document.getElementById("adminAnalyticsStudent").value;
       document.getElementById("adminAnalyticsStudent").innerHTML = `<option value="ALL">همه دانش‌آموزان محدوده</option>` +
-        filteredStudentsForSelect.map(s => `<option value="${s.username}">${s.fullName} (${s.username})</option>`).join("");
+        filteredStudentsForSelect.map(s => `<option value="${escapeHtml(s.username)}">${escapeHtml(s.fullName)} (${escapeHtml(s.username)})</option>`).join("");
       if (prevStudent && filteredStudentsForSelect.some(s => sameUser(s.username, prevStudent))) {
         document.getElementById("adminAnalyticsStudent").value = prevStudent;
       }
@@ -1298,16 +1322,15 @@
         const coach = coaches.find(c => sameUser(c.username, s.coachUsername));
         return `
           <tr>
-            <td class="p-2.5 font-bold">${s.fullName}</td>
-            <td class="p-2.5">${s.username}</td>
-            <td class="p-2.5">${s.password}</td>
-            <td class="p-2.5">${coach ? coach.fullName : s.coachUsername}</td>
+            <td class="p-2.5 font-bold">${escapeHtml(s.fullName)}</td>
+            <td class="p-2.5">${escapeHtml(s.username)}</td>
+            <td class="p-2.5">${escapeHtml(coach ? coach.fullName : s.coachUsername)}</td>
             <td class="p-2.5 space-x-2 space-x-reverse">
-              <button onclick="openEditUserModal('${s.username}')" class="text-blue-600 hover:underline font-bold text-xs">ویرایش</button>
-              <button onclick="deleteUser('${s.username}')" class="text-rose-600 hover:underline font-bold text-xs">حذف</button>
+              <button onclick="openEditUserModal('${escapeHtml(s.username)}')" class="text-blue-600 hover:underline font-bold text-xs">ویرایش</button>
+              <button onclick="deleteUser('${escapeHtml(s.username)}')" class="text-rose-600 hover:underline font-bold text-xs">حذف</button>
             </td>
           </tr>`;
-      }).join("") || `<tr><td colspan="5" class="p-4 text-center text-slate-400">هنوز دانش‌آموزی ثبت نشده است.</td></tr>`;
+      }).join("") || `<tr><td colspan="4" class="p-4 text-center text-slate-400">هنوز دانش‌آموزی ثبت نشده است.</td></tr>`;
 
       renderAdminAnalytics();
     }
@@ -1319,14 +1342,14 @@
       document.getElementById("editUserRole").value = user.role;
       document.getElementById("editUserFullName").value = user.fullName || "";
       document.getElementById("editUserUsername").value = user.username || "";
-      document.getElementById("editUserPassword").value = user.password || "";
+      document.getElementById("editUserPassword").value = "";
       document.getElementById("editUserModalTitle").textContent = user.role === "coach" ? "ویرایش اطلاعات مربی" : "ویرایش اطلاعات دانش‌آموز";
 
       const coachWrap = document.getElementById("editCoachSelectWrap");
       if (user.role === "student") {
         coachWrap.classList.remove("hidden");
         const coaches = state.users.filter(u => u.role === "coach");
-        document.getElementById("editUserCoach").innerHTML = coaches.map(c => `<option value="${c.username}">${c.fullName} (${c.username})</option>`).join("");
+        document.getElementById("editUserCoach").innerHTML = coaches.map(c => `<option value="${escapeHtml(c.username)}">${escapeHtml(c.fullName)} (${escapeHtml(c.username)})</option>`).join("");
         document.getElementById("editUserCoach").value = user.coachUsername || "";
       } else {
         coachWrap.classList.add("hidden");
@@ -1341,6 +1364,7 @@
 
     async function submitEditUser(e) {
       e.preventDefault();
+      const btn = document.getElementById("saveEditUserBtn");
       const origUsername = document.getElementById("editOriginalUsername").value;
       const role = document.getElementById("editUserRole").value;
       const fullName = document.getElementById("editUserFullName").value.trim();
@@ -1348,23 +1372,27 @@
       const password = document.getElementById("editUserPassword").value.trim();
       const coachUsername = role === "student" ? document.getElementById("editUserCoach").value : "";
 
-      const idx = state.users.findIndex(u => sameUser(u.username, origUsername));
-      if (idx !== -1) {
-        const updated = { ...state.users[idx], fullName, username, password, coachUsername };
-        state.users[idx] = updated;
-        if (role === "coach" && !sameUser(origUsername, username)) {
-          state.users.forEach(u => {
-            if (u.role === "student" && sameUser(u.coachUsername, origUsername)) u.coachUsername = username;
-          });
-        }
-        renderAdminAll();
+      btn.disabled = true;
+      btn.textContent = "در حال ذخیره...";
+      try {
+        const data = await callApi({
+          action: "updateUser",
+          originalUsername: origUsername,
+          user: { role, fullName, username, password, coachUsername }
+        });
+        applyServerPayload(data);
         closeEditUserModal();
-        await postToSheet({ action: "updateUser", originalUsername: origUsername, user: updated });
+      } catch (err) {
+        alert(err.message || "خطا در ویرایش کاربر");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "ذخیره تغییرات";
       }
     }
 
     async function createCoach(e) {
       e.preventDefault();
+      const btn = document.getElementById("createCoachBtn");
       const user = {
         role: "coach",
         fullName: document.getElementById("newCoachName").value.trim(),
@@ -1372,14 +1400,23 @@
         password: document.getElementById("newCoachPass").value.trim(),
         coachUsername: ""
       };
-      state.users.push(user);
-      renderAdminAll();
-      e.target.reset();
-      await postToSheet({ action: "saveUser", user });
+      btn.disabled = true;
+      btn.textContent = "در حال ثبت...";
+      try {
+        const data = await callApi({ action: "saveUser", user });
+        applyServerPayload(data);
+        e.target.reset();
+      } catch (err) {
+        alert(err.message || "خطا در ثبت مربی");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "ثبت مربی";
+      }
     }
 
     async function createStudent(e) {
       e.preventDefault();
+      const btn = document.getElementById("createStudentBtn");
       const user = {
         role: "student",
         fullName: document.getElementById("newStudentName").value.trim(),
@@ -1387,16 +1424,28 @@
         password: document.getElementById("newStudentPass").value.trim(),
         coachUsername: document.getElementById("newStudentCoach").value
       };
-      state.users.push(user);
-      renderAdminAll();
-      e.target.reset();
-      await postToSheet({ action: "saveUser", user });
+      btn.disabled = true;
+      btn.textContent = "در حال ثبت...";
+      try {
+        const data = await callApi({ action: "saveUser", user });
+        applyServerPayload(data);
+        e.target.reset();
+      } catch (err) {
+        alert(err.message || "خطا در ثبت دانش‌آموز");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "ثبت دانش‌آموز";
+      }
     }
 
     async function deleteUser(username) {
-      state.users = state.users.filter(u => !sameUser(u.username, username));
-      renderAdminAll();
-      await postToSheet({ action: "deleteUser", username });
+      if (!confirm(`آیا از حذف کاربر «${username}» اطمینان دارید؟`)) return;
+      try {
+        const data = await callApi({ action: "deleteUser", username });
+        applyServerPayload(data);
+      } catch (err) {
+        alert(err.message || "خطا در حذف کاربر");
+      }
     }
 
     function renderAdminAnalytics() {
@@ -1437,7 +1486,7 @@
         const dailyHours = DAYS_OF_WEEK.map(day => {
           const sumMinutes = state.dailyReports
             .filter(r => sameUser(r.studentUsername, st.username) && isDateInRange(r.jalaliDate, dateFrom, dateTo))
-            .reduce((acc, rep) => acc + (rep.rows || []).filter(row => !row.day || row.day === day).reduce((s, row) => s + (Number(row.studyTime) || 0), 0), 0);
+            .reduce((acc, rep) => acc + (rep.rows || []).filter(row => row.day === day).reduce((s, row) => s + (Number(row.studyTime) || 0), 0), 0);
           return Number((sumMinutes / 60).toFixed(2));
         });
         const c = colors[idx % colors.length];
@@ -1456,8 +1505,14 @@
         dateFrom,
         dateTo
       });
+
+      const selectedStudentObj = allStudents.find(s => sameUser(s.username, selectedStudent));
+      const studentDisplayLabel = selectedStudent === "ALL"
+        ? "همه دانش‌آموزان"
+        : (selectedStudentObj ? selectedStudentObj.fullName : selectedStudent);
+
       document.getElementById("adminKpiScopeBadge").textContent =
-        `${selectedCoach === "ALL" ? "همه مربیان" : coaches[0]?.fullName || ""} | ${selectedStudent === "ALL" ? "همه دانش‌آموزان" : selectedStudent}`;
+        `${selectedCoach === "ALL" ? "همه مربیان" : coaches[0]?.fullName || ""} | ${studentDisplayLabel}`;
       render28KpiCards("adminKpiCardsGrid", overallMetrics);
 
       const filteredExams = state.periodicExams.filter(ex => {
@@ -1488,15 +1543,15 @@
 
       document.getElementById("adminExamsAggregateTable").innerHTML = filteredExams.map(ex => {
         const st = allStudents.find(s => sameUser(s.username, ex.studentUsername));
-        const coach = coaches.find(c => sameUser(c.username, st?.coachUsername)) || state.users.find(u => sameUser(u.username, st?.coachUsername));
+        const coach = state.users.find(u => sameUser(u.username, st?.coachUsername));
         const subs = ex.subjects || [];
         const avgPct = subs.length > 0 ? (subs.reduce((a, b) => a + (Number(b.percent) || 0), 0) / subs.length).toFixed(1) : "0";
         return `
           <tr>
-            <td class="p-2 font-bold">${st ? st.fullName : ex.studentUsername}</td>
-            <td class="p-2">${coach ? coach.fullName : "-"}</td>
-            <td class="p-2">${ex.examTitle}</td>
-            <td class="p-2">${ex.jalaliDate}</td>
+            <td class="p-2 font-bold">${escapeHtml(st ? st.fullName : ex.studentUsername)}</td>
+            <td class="p-2">${escapeHtml(coach ? coach.fullName : "-")}</td>
+            <td class="p-2">${escapeHtml(ex.examTitle)}</td>
+            <td class="p-2">${escapeHtml(ex.jalaliDate)}</td>
             <td class="p-2 font-bold text-blue-700">${avgPct}%</td>
           </tr>`;
       }).join("") || `<tr><td colspan="5" class="p-4 text-center text-slate-400">آزمون ادواری ثبت نشده است.</td></tr>`;
@@ -1515,10 +1570,10 @@
 
     function renderCoachAll() {
       const myStudents = state.users.filter(u => u.role === "student" && sameUser(u.coachUsername, state.currentUser.username));
-      const studentOptions = myStudents.map(s => `<option value="${s.username}">${s.username} — ${s.fullName}</option>`).join("");
+      const studentOptions = myStudents.map(s => `<option value="${escapeHtml(s.username)}">${escapeHtml(s.username)} — ${escapeHtml(s.fullName)}</option>`).join("");
 
       const prevPlanSt = document.getElementById("planStudentSelect").value;
-      document.getElementById("planStudentSelect").innerHTML = myStudents.map(s => `<option value="${s.username}">${s.username}</option>`).join("");
+      document.getElementById("planStudentSelect").innerHTML = myStudents.map(s => `<option value="${escapeHtml(s.username)}">${escapeHtml(s.username)}</option>`).join("");
       if (prevPlanSt && myStudents.some(s => sameUser(s.username, prevPlanSt))) document.getElementById("planStudentSelect").value = prevPlanSt;
       updatePlanRealName();
 
@@ -1527,12 +1582,12 @@
       if (prevAiSt && myStudents.some(s => sameUser(s.username, prevAiSt))) document.getElementById("aiStudentSelect").value = prevAiSt;
 
       const prevHistSt = document.getElementById("historyStudentSelect").value;
-      document.getElementById("historyStudentSelect").innerHTML = myStudents.map(s => `<option value="${s.username}">${s.username}</option>`).join("");
+      document.getElementById("historyStudentSelect").innerHTML = myStudents.map(s => `<option value="${escapeHtml(s.username)}">${escapeHtml(s.username)}</option>`).join("");
       if (prevHistSt && myStudents.some(s => sameUser(s.username, prevHistSt))) document.getElementById("historyStudentSelect").value = prevHistSt;
 
       const prevRepSt = document.getElementById("coachReportStudentFilter").value;
       document.getElementById("coachReportStudentFilter").innerHTML = `<option value="ALL">همه دانش‌آموزان من</option>` +
-        myStudents.map(s => `<option value="${s.username}">${s.fullName} (${s.username})</option>`).join("");
+        myStudents.map(s => `<option value="${escapeHtml(s.username)}">${escapeHtml(s.fullName)} (${escapeHtml(s.username)})</option>`).join("");
       if (prevRepSt) document.getElementById("coachReportStudentFilter").value = prevRepSt;
 
       const prevExamSt = document.getElementById("coachExamStudentSelect").value;
@@ -1541,7 +1596,7 @@
 
       const prevKpiSt = document.getElementById("coachKpiStudentSelect").value;
       document.getElementById("coachKpiStudentSelect").innerHTML = `<option value="ALL">همه دانش‌آموزان من</option>` +
-        myStudents.map(s => `<option value="${s.username}">${s.fullName} (${s.username})</option>`).join("");
+        myStudents.map(s => `<option value="${escapeHtml(s.username)}">${escapeHtml(s.fullName)} (${escapeHtml(s.username)})</option>`).join("");
       if (prevKpiSt) document.getElementById("coachKpiStudentSelect").value = prevKpiSt;
 
       renderCoachHistory();
@@ -1588,6 +1643,7 @@
     }
 
     async function saveWeeklyPlan() {
+      const btn = document.getElementById("savePlanBtn");
       const studentUsername = document.getElementById("planStudentSelect").value;
       const weekStartDate = normalizeJalaliDate(document.getElementById("planWeekStart").value);
       const msgEl = document.getElementById("planStatusMsg");
@@ -1604,16 +1660,31 @@
         totalTests: Number(tr.querySelector(".plan-tests").value) || 0,
         day: tr.querySelector(".plan-day").value
       }));
-      const plan = { coachUsername: state.currentUser.username, studentUsername, weekStartDate, rows };
-      state.weeklyPlans.push(plan);
-      resetPlanFormFields();
-      renderCoachHistory();
+      if (rows.some(r => !r.subject || !r.topic)) {
+        msgEl.className = "text-xs font-bold p-3 rounded-xl text-center bg-rose-50 text-rose-700 border border-rose-200";
+        msgEl.textContent = "لطفاً نام درس و مبحث تمام ردیف‌ها را کامل کنید.";
+        msgEl.classList.remove("hidden");
+        return;
+      }
 
-      await postToSheet({ action: "saveWeeklyPlan", plan });
-      msgEl.className = "text-xs font-bold p-3 rounded-xl text-center bg-emerald-50 text-emerald-700 border border-emerald-200";
-      msgEl.textContent = "برنامه هفتگی ثبت و ارسال شد و فیلدها پاک شدند.";
-      msgEl.classList.remove("hidden");
-      renderCoachHistory();
+      btn.disabled = true;
+      btn.textContent = "در حال ارسال...";
+      try {
+        const plan = { coachUsername: state.currentUser.username, studentUsername, weekStartDate, rows };
+        const data = await callApi({ action: "saveWeeklyPlan", plan });
+        applyServerPayload(data);
+        resetPlanFormFields();
+        msgEl.className = "text-xs font-bold p-3 rounded-xl text-center bg-emerald-50 text-emerald-700 border border-emerald-200";
+        msgEl.textContent = "برنامه هفتگی با موفقیت در دیتابیس ثبت شد.";
+        msgEl.classList.remove("hidden");
+      } catch (err) {
+        msgEl.className = "text-xs font-bold p-3 rounded-xl text-center bg-rose-50 text-rose-700 border border-rose-200";
+        msgEl.textContent = err.message || "خطا در ثبت برنامه هفتگی";
+        msgEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "ارسال برنامه هفتگی";
+      }
     }
 
     function renderCoachHistory() {
@@ -1625,11 +1696,11 @@
         const rows = p.rows || [];
         return `
           <tr>
-            <td class="p-2.5 font-bold">${p.weekStartDate}</td>
+            <td class="p-2.5 font-bold">${escapeHtml(p.weekStartDate)}</td>
             <td class="p-2.5">${rows.length}</td>
             <td class="p-2.5">${rows.reduce((a, b) => a + (Number(b.studyTime) || 0), 0)}</td>
             <td class="p-2.5">${rows.reduce((a, b) => a + (Number(b.totalTests) || 0), 0)}</td>
-            <td class="p-2.5 text-xs text-slate-600">${rows.map(r => `${r.day}: ${r.subject} (${r.topic})`).join(" | ")}</td>
+            <td class="p-2.5 text-xs text-slate-600">${escapeHtml(rows.map(r => `${r.day}: ${r.subject} (${r.topic})`).join(" | "))}</td>
           </tr>`;
       }).join("") || `<tr><td colspan="5" class="p-4 text-center text-slate-400">برنامه‌ای ثبت نشده است.</td></tr>`;
 
@@ -1637,7 +1708,7 @@
       const series = plans.map(p => (p.rows || []).reduce((a, b) => a + (Number(metric === "totalTests" ? b.totalTests : b.studyTime) || 0), 0));
       const maxSeries = Math.max(10, ...series);
       drawChart("coachGrowthChart", "line", plans.map(p => p.weekStartDate), [{
-        label: metric === "totalTests" ? "مجموع تست هفتگی" : "مجموع مطالعه (دقیقه)",
+        label: metric === "totalTests" ? "مجموع تست برنامه‌ریزی‌شده" : "مجموع مطالعه (دقیقه)",
         data: series,
         borderColor: "#2563eb",
         backgroundColor: "rgba(37,99,235,0.12)",
@@ -1683,16 +1754,16 @@
 
       document.getElementById("coachReportsTable").innerHTML = flatRows.map(r => `
         <tr>
-          <td class="p-2 font-bold">${r.stName}</td>
-          <td class="p-2">${r.date}</td>
-          <td class="p-2">${r.subject}</td>
-          <td class="p-2">${r.topic}</td>
-          <td class="p-2">${r.studyTime}</td>
-          <td class="p-2">${r.totalTests}</td>
-          <td class="p-2 text-emerald-700 font-bold">${r.correctTests}</td>
-          <td class="p-2 text-rose-600 font-bold">${r.wrongTests}</td>
+          <td class="p-2 font-bold">${escapeHtml(r.stName)}</td>
+          <td class="p-2">${escapeHtml(r.date)}</td>
+          <td class="p-2">${escapeHtml(r.subject)}</td>
+          <td class="p-2">${escapeHtml(r.topic)}</td>
+          <td class="p-2">${Number(r.studyTime) || 0}</td>
+          <td class="p-2">${Number(r.totalTests) || 0}</td>
+          <td class="p-2 text-emerald-700 font-bold">${Number(r.correctTests) || 0}</td>
+          <td class="p-2 text-rose-600 font-bold">${Number(r.wrongTests) || 0}</td>
           <td class="p-2">${r.unansweredTests ?? Math.max(0, (Number(r.totalTests) || 0) - ((Number(r.correctTests) || 0) + (Number(r.wrongTests) || 0)))}</td>
-          <td class="p-2">${statusLabels[r.boxStatus] || "کامل"}</td>
+          <td class="p-2">${escapeHtml(statusLabels[r.boxStatus] || "کامل")}</td>
         </tr>`).join("") || `<tr><td colspan="10" class="p-4 text-center text-slate-400">گزارشی یافت نشد.</td></tr>`;
 
       const subjLabels = Object.keys(subjectTotals);
@@ -1735,11 +1806,11 @@
         const subsText = (ex.subjects || []).map(s => `${s.subject}: ${s.percent}%`).join(" | ") || "-";
         return `
           <tr>
-            <td class="p-2.5 font-bold">${ex.examTitle}</td>
-            <td class="p-2.5">${ex.jalaliDate}</td>
-            <td class="p-2.5">${ex.score || "-"}</td>
-            <td class="p-2.5 text-xs">${subsText}</td>
-            <td class="p-2.5 text-xs text-slate-600">${ex.note || "-"}</td>
+            <td class="p-2.5 font-bold">${escapeHtml(ex.examTitle)}</td>
+            <td class="p-2.5">${escapeHtml(ex.jalaliDate)}</td>
+            <td class="p-2.5">${escapeHtml(ex.score || "-")}</td>
+            <td class="p-2.5 text-xs">${escapeHtml(subsText)}</td>
+            <td class="p-2.5 text-xs text-slate-600">${escapeHtml(ex.note || "-")}</td>
           </tr>`;
       }).join("") || `<tr><td colspan="5" class="p-4 text-center text-slate-400">آزمون ادواری برای این دانش‌آموز ثبت نشده است.</td></tr>`;
     }
@@ -1760,7 +1831,7 @@
       render28KpiCards("coachKpiCardsGrid", metrics);
     }
 
-    async function askCoachAI(e) {
+    function askCoachAI(e) {
       e.preventDefault();
       const input = document.getElementById("aiInput");
       const q = input.value.trim();
@@ -1768,25 +1839,41 @@
       const studentUsername = document.getElementById("aiStudentSelect").value;
       const st = state.users.find(u => sameUser(u.username, studentUsername));
       const box = document.getElementById("aiChatBox");
-      box.innerHTML += `<div class="bg-slate-200/80 text-slate-900 p-2.5 rounded-xl mr-6">${q}</div>`;
+      box.innerHTML += `<div class="bg-slate-200/80 text-slate-900 p-2.5 rounded-xl mr-6">${escapeHtml(q)}</div>`;
       input.value = "";
 
       const m = compute28Metrics({ studentUsernames: studentUsername ? [studentUsername] : [] });
       const stExams = state.periodicExams.filter(ex => sameUser(ex.studentUsername, studentUsername));
-      const lastExam = stExams[stExams.length - 1];
-      const examSummary = lastExam
-        ? `آخرین آزمون (${lastExam.examTitle} در ${lastExam.jalaliDate}): ${(lastExam.subjects || []).map(s => `${s.subject} ${s.percent}%`).join("، ")}.`
-        : "هنوز آزمون ادواری ثبت نشده است.";
+      const lines = [`گزارش تحلیلی برای ${st ? st.fullName : "دانش‌آموز"}:`];
 
-      const aiReply = `تحلیل واقعی برای **${st ? st.fullName : "دانش‌آموز"}**:\n` +
-        `• مجموع مطالعه: ${m.totalStudyMinutes} دقیقه (میانگین روزانه ${m.avgDailyStudy} دقیقه) و نرخ تحقق زمانی برنامه ${m.timeFulfillment}%.\n` +
-        `• عملکرد تستی: ${m.totalTestsSolved} تست با درصد صحیح ${m.correctRate}%، دقت ${m.accuracyRate}% و نرخ غلط ${m.wrongRate}%.\n` +
-        `• ${examSummary}\n` +
-        (m.wrongRate > 15
-          ? `پیشنهاد: نرخ غلط بالای ۱۵٪ است؛ تعداد تست‌های زمان‌دار را کمی کاهش داده و تحلیل تشریحی غلط‌ها را بلافاصله بعد از آزمون/مطالعه قرار دهید.`
-          : `پیشنهاد: دقت پاسخ‌گویی در وضعیت قابل قبولی است؛ حجم تست‌های سنجشی و مرور مباحث دارای نوسان را در برنامه هفتگی تثبیت کنید.`);
+      if (q.includes("آزمون")) {
+        if (stExams.length === 0) {
+          lines.push("• هنوز هیچ آزمون ادواری برای این دانش‌آموز ثبت نشده است.");
+        } else {
+          const last = stExams[stExams.length - 1];
+          const sortedSubs = [...(last.subjects || [])].sort((a, b) => Number(a.percent) - Number(b.percent));
+          const weakest = sortedSubs[0];
+          const strongest = sortedSubs[sortedSubs.length - 1];
+          lines.push(`• آخرین آزمون: «${last.examTitle}» (${last.jalaliDate}) با تراز/رتبه ${last.score || "ثبت‌نشده"}.`);
+          if (weakest) lines.push(`• پایین‌ترین درصد: ${weakest.subject} (${weakest.percent}%) — نیازمند بازبینی منبع و تحلیل آزمون.`);
+          if (strongest) lines.push(`• بالاترین درصد: ${strongest.subject} (${strongest.percent}%).`);
+        }
+      } else if (q.includes("برنامه") || q.includes("تحقق") || q.includes("نظم") || q.includes("استمرار")) {
+        lines.push(`• نرخ تحقق زمانی برنامه: ${m.timeFulfillment}% (انحراف زمانی: ${m.timeDeviation}%).`);
+        lines.push(`• نرخ اجرای کامل باکس‌ها: ${m.fullExecutionRate}% | باکس‌های جابه‌جا‌شده: ${m.shiftedBoxRate}% | خارج از برنامه: ${m.offPlanRate}%.`);
+        lines.push(`• روزهای فعال: ${m.activeDays} روز | بیشترین زنجیره استمرار: ${m.streakDays} روز متوالی | بیشترین انحراف روزانه: ${m.topDayDeviation}.`);
+      } else if (q.includes("درس") || q.includes("ضعف") || q.includes("قوت") || q.includes("تست")) {
+        const top3 = m.sortedSubjects.slice(0, 3).map(s => `${s.subject} (${s.minutes} دقیقه / ${s.sharePct}%)`).join("، ") || "داده‌ای ثبت نشده";
+        lines.push(`• بیشترین زمان مطالعه به تفکیک درس: ${top3}.`);
+        lines.push(`• عملکرد تستی: ${m.totalTestsSolved} تست با دقت پاسخ‌گویی ${m.accuracyRate}%، نرخ غلط ${m.wrongRate}% و بهره‌وری ${m.testProductivity} تست/ساعت.`);
+        lines.push(`• بیشترین انحراف زمانی نسبت به برنامه در درس: ${m.topSubjectDeviation}.`);
+      } else {
+        lines.push(`• مطالعه کل: ${m.totalStudyMinutes} دقیقه (میانگین ${m.avgDailyStudy} دقیقه در روز فعال) | تحقق زمانی: ${m.timeFulfillment}%.`);
+        lines.push(`• تست کل: ${m.totalTestsSolved} تست | دقت پاسخ‌گویی: ${m.accuracyRate}% | نرخ غلط: ${m.wrongRate}%.`);
+        lines.push(`• توصیه اجرایی: ${m.wrongRate > 15 ? "کاهش سرعت تست‌زنی و تمرکز بر تحلیل تشریحی غلط‌ها" : (m.timeFulfillment < 75 ? "بازتنظیم حجم برنامه هفتگی متناسب با توان واقعی دانش‌آموز" : "تثبیت روند فعلی و افزایش تدریجی تست‌های ترکیبی")}.`);
+      }
 
-      box.innerHTML += `<div class="bg-blue-50 text-blue-950 p-2.5 rounded-xl border border-blue-100 ml-6 whitespace-pre-line">${aiReply}</div>`;
+      box.innerHTML += `<div class="bg-blue-50 text-blue-950 p-2.5 rounded-xl border border-blue-100 ml-6 whitespace-pre-line">${escapeHtml(lines.join("\n"))}</div>`;
       box.scrollTop = box.scrollHeight;
     }
 
@@ -1820,11 +1907,11 @@
       meta.textContent = `شروع هفته: ${latest.weekStartDate}`;
       tbody.innerHTML = (latest.rows || []).map(r => `
         <tr>
-          <td class="p-2.5 font-bold">${r.day || "-"}</td>
-          <td class="p-2.5">${r.subject}</td>
-          <td class="p-2.5">${r.topic}</td>
-          <td class="p-2.5">${r.studyTime}</td>
-          <td class="p-2.5">${r.totalTests}</td>
+          <td class="p-2.5 font-bold">${escapeHtml(r.day || "-")}</td>
+          <td class="p-2.5">${escapeHtml(r.subject)}</td>
+          <td class="p-2.5">${escapeHtml(r.topic)}</td>
+          <td class="p-2.5">${Number(r.studyTime) || 0}</td>
+          <td class="p-2.5">${Number(r.totalTests) || 0}</td>
         </tr>`).join("");
     }
 
@@ -1865,9 +1952,11 @@
 
     async function submitStudentDailyReport(e) {
       e.preventDefault();
+      const btn = document.getElementById("submitDailyReportBtn");
       const jalaliDate = normalizeJalaliDate(document.getElementById("studentReportDate").value);
       const msgEl = document.getElementById("studentDailyMsg");
       let valid = true;
+      const derivedDay = getJalaliDayName(jalaliDate);
       const rows = Array.from(document.querySelectorAll("#studentDailyRows tr")).map(tr => {
         const tot = Number(tr.querySelector(".d-total").value) || 0;
         const cor = Number(tr.querySelector(".d-correct").value) || 0;
@@ -1882,7 +1971,8 @@
           correctTests: cor,
           wrongTests: wrg,
           unansweredTests: unans,
-          boxStatus: tr.querySelector(".d-status").value
+          boxStatus: tr.querySelector(".d-status").value,
+          day: derivedDay
         };
       });
       if (!valid) {
@@ -1891,26 +1981,33 @@
         msgEl.classList.remove("hidden");
         return;
       }
-      const report = {
-        studentUsername: state.currentUser.username,
-        studentName: state.currentUser.fullName,
-        coachUsername: state.currentUser.coachUsername || "",
-        jalaliDate,
-        rows
-      };
-      state.dailyReports.push(report);
-      renderStudentStatus();
-      renderStudentHistory();
 
-      await postToSheet({ action: "saveDailyReport", report });
-      msgEl.className = "text-xs font-bold p-3 rounded-xl text-center bg-emerald-50 text-emerald-700 border border-emerald-200";
-      msgEl.textContent = "گزارش روزانه ثبت و ارسال شد.";
-      msgEl.classList.remove("hidden");
-      document.getElementById("studentDailyForm").reset();
-      document.getElementById("studentDailyRows").innerHTML = "";
-      addStudentDailyRow();
-      renderStudentStatus();
-      renderStudentHistory();
+      btn.disabled = true;
+      btn.textContent = "در حال ارسال...";
+      try {
+        const report = {
+          studentUsername: state.currentUser.username,
+          studentName: state.currentUser.fullName,
+          coachUsername: state.currentUser.coachUsername || "",
+          jalaliDate,
+          rows
+        };
+        const data = await callApi({ action: "saveDailyReport", report });
+        applyServerPayload(data);
+        msgEl.className = "text-xs font-bold p-3 rounded-xl text-center bg-emerald-50 text-emerald-700 border border-emerald-200";
+        msgEl.textContent = "گزارش روزانه با موفقیت ثبت و ذخیره شد.";
+        msgEl.classList.remove("hidden");
+        document.getElementById("studentDailyForm").reset();
+        document.getElementById("studentDailyRows").innerHTML = "";
+        addStudentDailyRow();
+      } catch (err) {
+        msgEl.className = "text-xs font-bold p-3 rounded-xl text-center bg-rose-50 text-rose-700 border border-rose-200";
+        msgEl.textContent = err.message || "خطا در ارسال گزارش";
+        msgEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "ارسال گزارش";
+      }
     }
 
     function renderStudentHistory() {
@@ -1930,15 +2027,15 @@
         const unans = r.unansweredTests !== undefined ? r.unansweredTests : Math.max(0, tot - (cor + wrg));
         return `
           <tr>
-            <td class="p-2.5 font-bold">${r.date}</td>
-            <td class="p-2.5">${r.subject}</td>
-            <td class="p-2.5">${r.topic}</td>
-            <td class="p-2.5">${r.studyTime}</td>
+            <td class="p-2.5 font-bold">${escapeHtml(r.date)}</td>
+            <td class="p-2.5">${escapeHtml(r.subject)}</td>
+            <td class="p-2.5">${escapeHtml(r.topic)}</td>
+            <td class="p-2.5">${Number(r.studyTime) || 0}</td>
             <td class="p-2.5">${tot}</td>
             <td class="p-2.5 text-emerald-700 font-bold">${cor}</td>
             <td class="p-2.5 text-rose-600 font-bold">${wrg}</td>
             <td class="p-2.5">${unans}</td>
-            <td class="p-2.5">${statusLabels[r.boxStatus] || "اجرای کامل"}</td>
+            <td class="p-2.5">${escapeHtml(statusLabels[r.boxStatus] || "اجرای کامل")}</td>
           </tr>`;
       }).join("") || `<tr><td colspan="9" class="p-4 text-center text-slate-400">هنوز گزارشی ثبت نشده است.</td></tr>`;
     }
@@ -1948,7 +2045,7 @@
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td class="p-2"><input type="text" required placeholder="نام درس (مثلاً ریاضی)" class="w-full p-2 border border-slate-200 rounded-lg text-xs md:text-sm ex-subject" /></td>
-        <td class="p-2"><input type="number" min="0" max="100" step="0.1" required placeholder="درصد" class="w-full p-2 border border-slate-200 rounded-lg text-xs md:text-sm text-center ex-percent" /></td>
+        <td class="p-2"><input type="number" min="-33.4" max="100" step="0.1" required placeholder="درصد" class="w-full p-2 border border-slate-200 rounded-lg text-xs md:text-sm text-center ex-percent" /></td>
         <td class="p-2 text-center"><button type="button" onclick="removeExamSubjectRow(this)" class="text-rose-600 font-bold text-base">×</button></td>
       `;
       tbody.appendChild(tr);
@@ -1961,6 +2058,7 @@
 
     async function submitStudentExam(e) {
       e.preventDefault();
+      const btn = document.getElementById("submitExamBtn");
       const examTitle = document.getElementById("examTitleInput").value.trim();
       const jalaliDate = normalizeJalaliDate(document.getElementById("examDateInput").value);
       const score = document.getElementById("examScoreInput").value.trim();
@@ -1972,28 +2070,35 @@
         percent: Number(tr.querySelector(".ex-percent").value) || 0
       }));
 
-      const exam = {
-        id: `exam_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-        studentUsername: state.currentUser.username,
-        studentName: state.currentUser.fullName,
-        coachUsername: state.currentUser.coachUsername || "",
-        examTitle,
-        jalaliDate,
-        score,
-        subjects,
-        note
-      };
-
-      state.periodicExams.push(exam);
-      saveLocalExams(state.periodicExams);
-      renderStudentExams();
-
-      msgEl.className = "text-xs font-bold p-3 rounded-xl text-center bg-emerald-50 text-emerald-700 border border-emerald-200";
-      msgEl.textContent = "گزارش آزمون ادواری ثبت شد.";
-      msgEl.classList.remove("hidden");
-      document.getElementById("studentExamForm").reset();
-      document.getElementById("studentExamSubjectsBody").innerHTML = "";
-      addExamSubjectRow();
+      btn.disabled = true;
+      btn.textContent = "در حال ثبت...";
+      try {
+        const exam = {
+          studentUsername: state.currentUser.username,
+          studentName: state.currentUser.fullName,
+          coachUsername: state.currentUser.coachUsername || "",
+          examTitle,
+          jalaliDate,
+          score,
+          subjects,
+          note
+        };
+        const data = await callApi({ action: "savePeriodicExam", exam });
+        applyServerPayload(data);
+        msgEl.className = "text-xs font-bold p-3 rounded-xl text-center bg-emerald-50 text-emerald-700 border border-emerald-200";
+        msgEl.textContent = "گزارش آزمون ادواری در دیتابیس ثبت و برای مربی ارسال شد.";
+        msgEl.classList.remove("hidden");
+        document.getElementById("studentExamForm").reset();
+        document.getElementById("studentExamSubjectsBody").innerHTML = "";
+        addExamSubjectRow();
+      } catch (err) {
+        msgEl.className = "text-xs font-bold p-3 rounded-xl text-center bg-rose-50 text-rose-700 border border-rose-200";
+        msgEl.textContent = err.message || "خطا در ثبت آزمون";
+        msgEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "ثبت گزارش آزمون";
+      }
     }
 
     function renderStudentExams() {
@@ -2002,11 +2107,11 @@
         const subsText = (ex.subjects || []).map(s => `${s.subject}: ${s.percent}%`).join(" | ") || "-";
         return `
           <tr>
-            <td class="p-2.5 font-bold">${ex.examTitle}</td>
-            <td class="p-2.5">${ex.jalaliDate}</td>
-            <td class="p-2.5">${ex.score || "-"}</td>
-            <td class="p-2.5 text-xs">${subsText}</td>
-            <td class="p-2.5 text-xs text-slate-600">${ex.note || "-"}</td>
+            <td class="p-2.5 font-bold">${escapeHtml(ex.examTitle)}</td>
+            <td class="p-2.5">${escapeHtml(ex.jalaliDate)}</td>
+            <td class="p-2.5">${escapeHtml(ex.score || "-")}</td>
+            <td class="p-2.5 text-xs">${escapeHtml(subsText)}</td>
+            <td class="p-2.5 text-xs text-slate-600">${escapeHtml(ex.note || "-")}</td>
           </tr>`;
       }).join("") || `<tr><td colspan="5" class="p-4 text-center text-slate-400">هنوز آزمون ادواری ثبت نکرده‌اید.</td></tr>`;
     }
