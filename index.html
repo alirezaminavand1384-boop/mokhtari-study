@@ -21,7 +21,6 @@
 </head>
 <body class="text-slate-800">
 
-  <!-- صفحه ورود -->
   <div id="loginScreen" class="min-h-[540px] flex items-center justify-center p-4 bg-gradient-to-b from-slate-50 to-white">
     <div class="w-full max-w-sm soft-card p-6">
       <div class="text-center mb-5">
@@ -44,7 +43,6 @@
     </div>
   </div>
 
-  <!-- مودال ویرایش کاربر -->
   <div id="editUserModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
     <div class="soft-card w-full max-w-md p-5 space-y-4">
       <div class="flex justify-between items-center border-b pb-2.5">
@@ -78,7 +76,6 @@
     </div>
   </div>
 
-  <!-- پنل ادمین -->
   <div id="adminPanel" class="hidden min-h-screen flex flex-col bg-slate-50/60">
     <header class="bg-slate-900 text-white px-4 md:px-6 py-3.5 flex flex-wrap justify-between items-center gap-3">
       <div>
@@ -299,7 +296,6 @@
     </main>
   </div>
 
-  <!-- پنل مربی -->
   <div id="coachPanel" class="hidden min-h-screen flex flex-col bg-slate-50/60">
     <header class="bg-slate-900 text-white px-4 md:px-6 py-3.5 flex flex-wrap justify-between items-center gap-3">
       <div>
@@ -537,7 +533,6 @@
     </main>
   </div>
 
-  <!-- پنل دانش‌آموز -->
   <div id="studentPanel" class="hidden min-h-screen flex flex-col bg-slate-50/60">
     <header class="bg-slate-900 text-white px-4 md:px-6 py-3.5 flex flex-wrap justify-between items-center gap-3">
       <div>
@@ -729,7 +724,8 @@
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbwhJcE8PMphN8RLb-zU_03PRdtCgTLR5lYWonUoPhjaQVsT2Re8N5ihR3j49LezphWxVg/exec";
     const DAYS_OF_WEEK = ["شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"];
-    const SESSION_KEY = "mokhtari_study_session_v5";
+    const SESSION_KEY = "mokhtari_study_session_v6";
+    const NL = String.fromCharCode(10);
 
     const EXAM_SUBJECTS_LIST = [
       "ریاضی و آمار", "علوم و فنون", "جامعه‌شناسی", "روان‌شناسی", "عربی",
@@ -1881,7 +1877,7 @@
         lines.push(`• توصیه اجرایی: ${m.wrongRate > 15 ? "کاهش سرعت تست‌زنی و تمرکز بر تحلیل تشریحی غلط‌ها" : (m.timeFulfillment < 75 ? "بازتنظیم حجم برنامه هفتگی متناسب با توان واقعی دانش‌آموز" : "تثبیت روند فعلی و افزایش تدریجی تست‌های ترکیبی")}.`);
       }
 
-      box.innerHTML += `<div class="bg-blue-50 text-blue-950 p-2.5 rounded-xl border border-blue-100 ml-6 whitespace-pre-line">${escapeHtml(lines.join("\n"))}</div>`;
+      box.innerHTML += `<div class="bg-blue-50 text-blue-950 p-2.5 rounded-xl border border-blue-100 ml-6 whitespace-pre-line">${escapeHtml(lines.join(NL))}</div>`;
       box.scrollTop = box.scrollHeight;
     }
 
