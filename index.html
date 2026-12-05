@@ -193,7 +193,7 @@
             <canvas id="adminMetricChart" height="180"></canvas>
           </div>
           <div class="soft-card p-4 md:p-5">
-            <h4 class="font-bold text-xs md:text-sm mb-3 text-slate-800">نرخ مطالعه روزانه دانش‌آموزان در هفته (ساعت)</h4>
+            <h4 class="font-bold text-xs md:text-sm mb-3 text-slate-800">میانگین مطالعه روزانه دانش‌آموزان در هفته (ساعت)</h4>
             <canvas id="adminStudentsWeeklyChart" height="180"></canvas>
           </div>
         </div>
@@ -206,12 +206,8 @@
         <div class="soft-card p-4 md:p-5 space-y-4">
           <div class="flex flex-wrap justify-between items-center gap-3">
             <h4 class="font-bold text-sm text-slate-900">شاخص‌های آماری و تحلیل تفکیکی آزمون‌های ادواری</h4>
-            <div class="min-w-[220px]">
-              <select id="adminExamParamFilter" onchange="renderAdminAnalytics()" class="w-full p-2 border border-slate-200 rounded-xl bg-white text-xs font-bold">
-                <option value="SUBJECT_AVG">پارامتر نمودار: میانگین درصد به تفکیک درس</option>
-                <option value="SCORE_TREND">پارامتر نمودار: روند تراز آزمون‌ها</option>
-                <option value="AVG_TREND">پارامتر نمودار: روند میانگین درصد کل هر آزمون</option>
-              </select>
+            <div class="min-w-[240px]">
+              <select id="adminExamParamFilter" onchange="renderAdminAnalytics()" class="w-full p-2 border border-slate-200 rounded-xl bg-white text-xs font-bold"></select>
             </div>
           </div>
           <div id="adminExamStatsCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
@@ -469,11 +465,7 @@
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">انتخاب پارامتر نمودار آزمون</label>
-            <select id="coachExamParamSelect" onchange="renderCoachExams()" class="w-full p-2 border border-slate-200 rounded-xl bg-white text-xs md:text-sm">
-              <option value="ALL_SUBJECTS">درصد همه دروس (مقایسه هم‌زمان)</option>
-              <option value="SCORE">روند تراز آزمون‌ها</option>
-              <option value="AVG_PERCENT">روند میانگین درصد کل هر آزمون</option>
-            </select>
+            <select id="coachExamParamSelect" onchange="renderCoachExams()" class="w-full p-2 border border-slate-200 rounded-xl bg-white text-xs md:text-sm"></select>
           </div>
           <div class="bg-slate-50 border border-slate-200 px-4 py-2 rounded-xl">
             <span class="text-[11px] text-slate-500 block">نام دانش‌آموز:</span>
@@ -653,7 +645,7 @@
                 <thead class="bg-slate-50 text-slate-600 font-bold border-b">
                   <tr>
                     <th class="p-2 min-w-[200px]">نام درس</th>
-                    <th class="p-2 w-40">درصد (منفی مجاز است: -۳۳.۴ تا ۱۰۰)</th>
+                    <th class="p-2 w-44">درصد (منفی مجاز است: -۳۳.۴ تا ۱۰۰)</th>
                     <th class="p-2 w-12 text-center">حذف</th>
                   </tr>
                 </thead>
@@ -724,8 +716,9 @@
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbwhJcE8PMphN8RLb-zU_03PRdtCgTLR5lYWonUoPhjaQVsT2Re8N5ihR3j49LezphWxVg/exec";
     const DAYS_OF_WEEK = ["شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"];
-    const SESSION_KEY = "mokhtari_study_session_v6";
+    const SESSION_KEY = "mokhtari_study_session_v8";
     const NL = String.fromCharCode(10);
+    const AMP = String.fromCharCode(38);
 
     const EXAM_SUBJECTS_LIST = [
       "ریاضی و آمار", "علوم و فنون", "جامعه‌شناسی", "روان‌شناسی", "عربی",
@@ -752,11 +745,24 @@
     jalaliDatepicker.startWatch({ autoShow: true, autoHide: true, hideAfterChange: true, persianDigits: false });
 
     function escapeHtml(str) {
-      return String(str ?? "").replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">").replace(/"/g, """).replace(/'/g, "'");
+      return String(str == null ? "" : str)
+        .split(AMP).join(AMP + "amp;")
+        .split("<").join(AMP + "lt;")
+        .split(">").join(AMP + "gt;")
+        .split('"').join(AMP + "quot;")
+        .split("'").join(AMP + "#039;");
     }
 
     function sameUser(a, b) {
       return String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+    }
+
+    function normalizeSubjectKey(s) {
+      const digitMap = { "۰":"0","۱":"1","۲":"2","۳":"3","۴":"4","۵":"5","۶":"6","۷":"7","۸":"8","۹":"9","٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9" };
+      return String(s || "سایر")
+        .replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/\u200c/g, " ")
+        .replace(/[۰-۹٠-٩]/g, ch => digitMap[ch] || ch)
+        .replace(/\s+/g, " ").trim();
     }
 
     function buildSubjectOptionsHtml(list, selectedValue = "") {
@@ -767,11 +773,41 @@
       return opts;
     }
 
+    function populateExamParamSelect(selectId, isAdmin) {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      const prev = sel.value;
+      const baseOptions = isAdmin
+        ? [
+            ["SUBJECT_AVG", "پارامتر نمودار: میانگین درصد به تفکیک درس"],
+            ["SCORE_TREND", "پارامتر نمودار: روند تراز آزمون‌ها"],
+            ["AVG_TREND", "پارامتر نمودار: روند میانگین درصد کل هر آزمون"]
+          ]
+        : [
+            ["ALL_SUBJECTS", "درصد همه دروس (مقایسه هم‌زمان)"],
+            ["SCORE", "روند تراز آزمون‌ها"],
+            ["AVG_PERCENT", "روند میانگین درصد کل هر آزمون"]
+          ];
+      const extraSubjects = Array.from(new Set([
+        ...EXAM_SUBJECTS_LIST,
+        ...state.periodicExams.flatMap(ex => (ex.subjects || []).map(s => (s.subject || "").trim()).filter(Boolean))
+      ]));
+      const html = baseOptions.map(([v, l]) => `<option value="${escapeHtml(v)}">${escapeHtml(l)}</option>`).join("") +
+        `<optgroup label="روند درصد هر درس به صورت مجزا">` +
+        extraSubjects.map(s => `<option value="SUBJ::${escapeHtml(s)}">درس: ${escapeHtml(s)}</option>`).join("") +
+        `</optgroup>`;
+      sel.innerHTML = html;
+      if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
+    }
+
     function normalizeJalaliDate(val) {
       if (!val) return "";
       const digitMap = { "۰":"0","۱":"1","۲":"2","۳":"3","۴":"4","۵":"5","۶":"6","۷":"7","۸":"8","۹":"9","٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9" };
-      const rawStr = String(val).replace(/^'/, "").trim();
-      const ascii = rawStr.replace(/[۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥۶٧٨٩]/g, ch => digitMap[ch] || ch);
+      let rawStr = String(val).replace(/^'/, "").trim();
+      if (rawStr.includes("T") && /^\d{4}-\d{2}-\d{2}T/.test(rawStr)) {
+        rawStr = rawStr.slice(0, 10);
+      }
+      const ascii = rawStr.replace(/[۰-۹٠-٩]/g, ch => digitMap[ch] || ch);
       const parts = ascii.split(/[\/\-]/).map(p => p.trim()).filter(Boolean);
       if (parts.length === 3) {
         return `${parts[0].padStart(4, "0")}/${parts[1].padStart(2, "0")}/${parts[2].padStart(2, "0")}`;
@@ -823,7 +859,7 @@
       try {
         if (user && auth) sessionStorage.setItem(SESSION_KEY, JSON.stringify({ user, auth }));
         else sessionStorage.removeItem(SESSION_KEY);
-      } catch {}
+      } catch (e) {}
     }
 
     function loadSession() {
@@ -832,7 +868,7 @@
         if (!raw) return null;
         const parsed = JSON.parse(raw);
         return parsed && parsed.user && parsed.auth ? parsed : null;
-      } catch { return null; }
+      } catch (e) { return null; }
     }
 
     function openPanelForUser(user) {
@@ -863,6 +899,8 @@
       addPlanRow();
       addStudentDailyRow();
       addExamSubjectRow();
+      populateExamParamSelect("adminExamParamFilter", true);
+      populateExamParamSelect("coachExamParamSelect", false);
       const saved = loadSession();
       if (saved) {
         state.auth = saved.auth;
@@ -917,6 +955,8 @@
       state.weeklyPlans = (data.weeklyPlans || []).map(normalizeWeeklyPlan);
       state.dailyReports = (data.dailyReports || []).map(normalizeDailyReport);
       state.periodicExams = (data.periodicExams || []).map(normalizePeriodicExam);
+      populateExamParamSelect("adminExamParamFilter", true);
+      populateExamParamSelect("coachExamParamSelect", false);
       refreshActiveViews();
     }
 
@@ -937,7 +977,7 @@
       let data;
       try {
         data = JSON.parse(rawText);
-      } catch {
+      } catch (e) {
         throw new Error("پاسخ نامعتبر از سرور دریافت شد. لطفاً در Apps Script گزینه New Version را Deploy کنید.");
       }
 
@@ -965,7 +1005,7 @@
 
     function safeParseArray(val) {
       if (Array.isArray(val)) return val;
-      try { const p = JSON.parse(val || "[]"); return Array.isArray(p) ? p : []; } catch { return []; }
+      try { const p = JSON.parse(val || "[]"); return Array.isArray(p) ? p : []; } catch (e) { return []; }
     }
 
     function setSyncText(msg) {
@@ -1102,22 +1142,25 @@
       drawChart(chartCanvasId, "bar", ["زمان مطالعه (دقیقه)", "تعداد تست"], [
         { label: "مقدار برنامه‌ریزی‌شده", data: [m.plannedMinutesTotal, m.plannedTestsTotal], backgroundColor: "#94a3b8" },
         { label: "مقدار اجراشده واقعی", data: [m.totalStudyMinutes, m.totalTestsSolved], backgroundColor: "#2563eb" }
-      ], maxVal * 1.3);
+      ], maxVal * 1.3, true);
     }
 
-    function compute28Metrics({ studentUsernames = [], coachUsernames = [], dateFrom = "", dateTo = "" }) {
+    function compute28Metrics({ studentUsernames = null, coachUsernames = null, dateFrom = "", dateTo = "" }) {
+      const hasStudentFilter = Array.isArray(studentUsernames);
+      const hasCoachFilter = Array.isArray(coachUsernames);
+
       const plans = state.weeklyPlans.filter(p => {
-        const matchCoach = coachUsernames.length === 0 || coachUsernames.some(c => sameUser(c, p.coachUsername));
-        const matchStudent = studentUsernames.length === 0 || studentUsernames.some(s => sameUser(s, p.studentUsername));
-        const matchDate = isDateInRange(p.weekStartDate, dateFrom, dateTo);
-        return matchCoach && matchStudent && matchDate;
+        if (!isDateInRange(p.weekStartDate, dateFrom, dateTo)) return false;
+        if (hasStudentFilter) return studentUsernames.some(s => sameUser(s, p.studentUsername));
+        if (hasCoachFilter) return coachUsernames.some(c => sameUser(c, p.coachUsername));
+        return true;
       });
 
       const reports = state.dailyReports.filter(r => {
-        const matchStudent = studentUsernames.length === 0 || studentUsernames.some(s => sameUser(s, r.studentUsername));
-        const matchCoach = coachUsernames.length === 0 || coachUsernames.some(c => sameUser(c, r.coachUsername));
-        const matchDate = isDateInRange(r.jalaliDate, dateFrom, dateTo);
-        return matchStudent && matchCoach && matchDate;
+        if (!isDateInRange(r.jalaliDate, dateFrom, dateTo)) return false;
+        if (hasStudentFilter) return studentUsernames.some(s => sameUser(s, r.studentUsername));
+        if (hasCoachFilter) return coachUsernames.some(c => sameUser(c, r.coachUsername));
+        return true;
       });
 
       let totalStudyMinutes = 0, totalCorrect = 0, totalWrong = 0, totalUnanswered = 0, validBoxesCount = 0;
@@ -1133,9 +1176,10 @@
           const pMin = Number(r.studyTime) || 0, pTst = Number(r.totalTests) || 0;
           plannedMinutesTotal += pMin;
           plannedTestsTotal += pTst;
-          const subj = (r.subject || "سایر").trim(), day = (r.day || "نامشخص").trim();
-          if (!subjectPlanVsActual[subj]) subjectPlanVsActual[subj] = { plannedMin: 0, actualMin: 0 };
-          subjectPlanVsActual[subj].plannedMin += pMin;
+          const subjKey = normalizeSubjectKey(r.subject);
+          const day = (r.day || "نامشخص").trim();
+          if (!subjectPlanVsActual[subjKey]) subjectPlanVsActual[subjKey] = { label: (r.subject || "سایر").trim(), plannedMin: 0, actualMin: 0 };
+          subjectPlanVsActual[subjKey].plannedMin += pMin;
           if (!dayPlanVsActual[day]) dayPlanVsActual[day] = { plannedVol: 0, actualVol: 0 };
           dayPlanVsActual[day].plannedVol += pMin + pTst;
         });
@@ -1155,11 +1199,13 @@
           if (min > 0) { validBoxesCount++; totalStudyMinutes += min; byDateMinutes[dKey] = (byDateMinutes[dKey] || 0) + min; }
 
           totalCorrect += cor; totalWrong += wrg; totalUnanswered += unans;
-          const subj = (row.subject || "سایر").trim();
-          bySubjectMinutes[subj] = (bySubjectMinutes[subj] || 0) + min;
+          const subjLabel = (row.subject || "سایر").trim();
+          const subjKey = normalizeSubjectKey(subjLabel);
+          if (!bySubjectMinutes[subjKey]) bySubjectMinutes[subjKey] = { label: subjLabel, min: 0 };
+          bySubjectMinutes[subjKey].min += min;
 
-          if (!subjectPlanVsActual[subj]) subjectPlanVsActual[subj] = { plannedMin: 0, actualMin: 0 };
-          subjectPlanVsActual[subj].actualMin += min;
+          if (!subjectPlanVsActual[subjKey]) subjectPlanVsActual[subjKey] = { label: subjLabel, plannedMin: 0, actualMin: 0 };
+          subjectPlanVsActual[subjKey].actualMin += min;
 
           const dayKey = (row.day || derivedDay || "نامشخص").trim();
           if (!dayPlanVsActual[dayKey]) dayPlanVsActual[dayKey] = { plannedVol: 0, actualVol: 0 };
@@ -1176,8 +1222,8 @@
 
       const activeDaysCount = activeDatesSet.size;
       const avgDailyStudy = activeDaysCount > 0 ? totalStudyMinutes / activeDaysCount : 0;
-      const sortedSubjects = Object.entries(bySubjectMinutes).sort((a, b) => b[1] - a[1]).map(([subj, min]) => ({
-        subject: subj, minutes: min, sharePct: totalStudyMinutes > 0 ? Number(((min / totalStudyMinutes) * 100).toFixed(1)) : 0
+      const sortedSubjects = Object.values(bySubjectMinutes).sort((a, b) => b.min - a.min).map(item => ({
+        subject: item.label, minutes: item.min, sharePct: totalStudyMinutes > 0 ? Number(((item.min / totalStudyMinutes) * 100).toFixed(1)) : 0
       }));
 
       const totalTestsSolved = totalCorrect + totalWrong + totalUnanswered;
@@ -1226,8 +1272,8 @@
       const offPlanRate = totalActualActivities > 0 ? (offPlanActivities / totalActualActivities) * 100 : 0;
       const coverageRate = totalPlanBoxes > 0 ? (Math.min(coveredPlanBoxes, totalPlanBoxes) / totalPlanBoxes) * 100 : 0;
 
-      const topSubjectDeviation = Object.entries(subjectPlanVsActual)
-        .map(([subj, v]) => ({ subj, diff: Math.abs(v.actualMin - v.plannedMin), rawDiff: v.actualMin - v.plannedMin }))
+      const topSubjectDeviation = Object.values(subjectPlanVsActual)
+        .map(v => ({ subj: v.label, diff: Math.abs(v.actualMin - v.plannedMin), rawDiff: v.actualMin - v.plannedMin }))
         .sort((a, b) => b.diff - a.diff)[0];
 
       const topDayDeviation = Object.entries(dayPlanVsActual)
@@ -1320,8 +1366,9 @@
 
       document.getElementById("adminCoachesTable").innerHTML = coaches.map(c => {
         const myStudents = students.filter(s => sameUser(s.coachUsername, c.username));
-        const myPlans = state.weeklyPlans.filter(p => sameUser(p.coachUsername, c.username));
-        const metrics = compute28Metrics({ studentUsernames: myStudents.map(s => s.username), coachUsernames: [c.username] });
+        const myStudentList = myStudents.map(s => s.username);
+        const myPlans = state.weeklyPlans.filter(p => sameUser(p.coachUsername, c.username) || myStudentList.some(s => sameUser(s, p.studentUsername)));
+        const metrics = compute28Metrics({ studentUsernames: myStudentList });
         return `
           <tr>
             <td class="p-2.5 font-bold">${escapeHtml(c.fullName)}</td>
@@ -1330,8 +1377,8 @@
             <td class="p-2.5">${myPlans.length}</td>
             <td class="p-2.5 font-bold text-blue-700">${metrics.timeFulfillment}%</td>
             <td class="p-2.5 space-x-2 space-x-reverse">
-              <button onclick="openEditUserModal('${escapeHtml(c.username)}')" class="text-blue-600 hover:underline font-bold text-xs">ویرایش</button>
-              <button onclick="deleteUser('${escapeHtml(c.username)}')" class="text-rose-600 hover:underline font-bold text-xs">حذف</button>
+              <button data-user="${escapeHtml(c.username)}" onclick="openEditUserModal(this.dataset.user)" class="text-blue-600 hover:underline font-bold text-xs">ویرایش</button>
+              <button data-user="${escapeHtml(c.username)}" onclick="deleteUser(this.dataset.user)" class="text-rose-600 hover:underline font-bold text-xs">حذف</button>
             </td>
           </tr>`;
       }).join("") || `<tr><td colspan="6" class="p-4 text-center text-slate-400">هنوز مربی ثبت نشده است.</td></tr>`;
@@ -1363,8 +1410,8 @@
             <td class="p-2.5">${escapeHtml(s.username)}</td>
             <td class="p-2.5">${escapeHtml(coach ? coach.fullName : s.coachUsername)}</td>
             <td class="p-2.5 space-x-2 space-x-reverse">
-              <button onclick="openEditUserModal('${escapeHtml(s.username)}')" class="text-blue-600 hover:underline font-bold text-xs">ویرایش</button>
-              <button onclick="deleteUser('${escapeHtml(s.username)}')" class="text-rose-600 hover:underline font-bold text-xs">حذف</button>
+              <button data-user="${escapeHtml(s.username)}" onclick="openEditUserModal(this.dataset.user)" class="text-blue-600 hover:underline font-bold text-xs">ویرایش</button>
+              <button data-user="${escapeHtml(s.username)}" onclick="deleteUser(this.dataset.user)" class="text-rose-600 hover:underline font-bold text-xs">حذف</button>
             </td>
           </tr>`;
       }).join("") || `<tr><td colspan="4" class="p-4 text-center text-slate-400">هنوز دانش‌آموزی ثبت نشده است.</td></tr>`;
@@ -1382,8 +1429,8 @@
           <td class="p-2.5">${escapeHtml(a.username)}</td>
           <td class="p-2.5 text-xs text-slate-600">مدیر تعریف‌شده</td>
           <td class="p-2.5 space-x-2 space-x-reverse">
-            <button onclick="openEditUserModal('${escapeHtml(a.username)}')" class="text-blue-600 hover:underline font-bold text-xs">ویرایش</button>
-            <button onclick="deleteUser('${escapeHtml(a.username)}')" class="text-rose-600 hover:underline font-bold text-xs">حذف</button>
+            <button data-user="${escapeHtml(a.username)}" onclick="openEditUserModal(this.dataset.user)" class="text-blue-600 hover:underline font-bold text-xs">ویرایش</button>
+            <button data-user="${escapeHtml(a.username)}" onclick="deleteUser(this.dataset.user)" class="text-rose-600 hover:underline font-bold text-xs">حذف</button>
           </td>
         </tr>`).join("");
       document.getElementById("adminManagersTable").innerHTML = superAdminRow + dbAdminRows;
@@ -1429,6 +1476,11 @@
       btn.disabled = true; btn.textContent = "در حال ذخیره...";
       try {
         const data = await callApi({ action: "updateUser", originalUsername: origUsername, user: { role, fullName, username, password, coachUsername } });
+        if (sameUser(origUsername, state.auth.username)) {
+          state.auth = { username, password: password || state.auth.password };
+          state.currentUser = { ...state.currentUser, username, fullName };
+          saveSession(state.currentUser, state.auth);
+        }
         applyServerPayload(data);
         closeEditUserModal();
       } catch (err) { alert(err.message || "خطا در ویرایش کاربر"); }
@@ -1485,12 +1537,12 @@
       const values = coaches.map(c => {
         const cStudents = allStudents.filter(s => sameUser(s.coachUsername, c.username) && (selectedStudent === "ALL" || sameUser(s.username, selectedStudent)));
         if (metric === "studentsCount") return cStudents.length;
-        const m = compute28Metrics({ studentUsernames: cStudents.map(s => s.username), coachUsernames: [c.username], dateFrom, dateTo });
+        const m = compute28Metrics({ studentUsernames: cStudents.map(s => s.username), dateFrom, dateTo });
         return m[metric] !== undefined ? Number(m[metric]) || 0 : 0;
       });
 
       const maxVal = Math.max(0, ...values);
-      drawChart("adminMetricChart", "bar", labels, [{ label: document.getElementById("adminMetricFilter").selectedOptions[0].textContent, data: values, backgroundColor: "#2563eb" }], maxVal * 1.5);
+      drawChart("adminMetricChart", "bar", labels, [{ label: document.getElementById("adminMetricFilter").selectedOptions[0].textContent, data: values, backgroundColor: "#2563eb" }], maxVal * 1.5, true);
 
       const targetCoach = selectedCoach !== "ALL" ? selectedCoach : (coaches[0] ? coaches[0].username : "");
       const coachStudents = allStudents.filter(s => sameUser(s.coachUsername, targetCoach) && (selectedStudent === "ALL" || sameUser(s.username, selectedStudent)));
@@ -1498,20 +1550,27 @@
 
       const datasets = coachStudents.map((st, idx) => {
         const dailyHours = DAYS_OF_WEEK.map(day => {
-          const sumMinutes = state.dailyReports
+          const dayTotalsByDate = {};
+          state.dailyReports
             .filter(r => sameUser(r.studentUsername, st.username) && isDateInRange(r.jalaliDate, dateFrom, dateTo))
-            .reduce((acc, rep) => acc + (rep.rows || []).filter(row => row.day === day).reduce((s, row) => s + (Number(row.studyTime) || 0), 0), 0);
-          return Number((sumMinutes / 60).toFixed(2));
+            .forEach(rep => {
+              const mins = (rep.rows || []).filter(row => row.day === day).reduce((s, row) => s + (Number(row.studyTime) || 0), 0);
+              if (mins > 0) dayTotalsByDate[rep.jalaliDate] = (dayTotalsByDate[rep.jalaliDate] || 0) + mins;
+            });
+          const dateVals = Object.values(dayTotalsByDate);
+          const avgMins = dateVals.length > 0 ? dateVals.reduce((a, b) => a + b, 0) / dateVals.length : 0;
+          return Number((avgMins / 60).toFixed(2));
         });
         const c = colors[idx % colors.length];
         return { label: st.fullName, data: dailyHours, borderColor: c, backgroundColor: c, tension: 0.3 };
       });
 
-      drawChart("adminStudentsWeeklyChart", "line", DAYS_OF_WEEK, datasets);
+      drawChart("adminStudentsWeeklyChart", "line", DAYS_OF_WEEK, datasets, null, true);
 
-      const targetStudents = selectedStudent !== "ALL" ? [selectedStudent] : allStudents.filter(s => selectedCoach === "ALL" || sameUser(s.coachUsername, selectedCoach)).map(s => s.username);
-      const targetCoaches = selectedCoach === "ALL" ? [] : [selectedCoach];
-      const overallMetrics = compute28Metrics({ studentUsernames: targetStudents, coachUsernames: targetCoaches, dateFrom, dateTo });
+      const targetStudents = selectedStudent !== "ALL"
+        ? [selectedStudent]
+        : (selectedCoach === "ALL" ? null : allStudents.filter(s => sameUser(s.coachUsername, selectedCoach)).map(s => s.username));
+      const overallMetrics = compute28Metrics({ studentUsernames: targetStudents, dateFrom, dateTo });
 
       const selectedStudentObj = allStudents.find(s => sameUser(s.username, selectedStudent));
       const studentDisplayLabel = selectedStudent === "ALL" ? "همه دانش‌آموزان" : (selectedStudentObj ? selectedStudentObj.fullName : selectedStudent);
@@ -1520,28 +1579,38 @@
       renderFulfillmentWidget("adminFulfillmentBadges", "adminFulfillmentChart", overallMetrics);
       render28KpiCards("adminKpiCardsGrid", overallMetrics);
 
-      const filteredExams = state.periodicExams.filter(ex => {
-        const st = allStudents.find(s => sameUser(s.username, ex.studentUsername));
-        const matchCoach = selectedCoach === "ALL" || (st && sameUser(st.coachUsername, selectedCoach));
-        const matchStudent = selectedStudent === "ALL" || sameUser(ex.studentUsername, selectedStudent);
-        const matchDate = isDateInRange(ex.jalaliDate, dateFrom, dateTo);
-        return matchCoach && matchStudent && matchDate;
-      });
+      const filteredExams = state.periodicExams
+        .filter(ex => {
+          const st = allStudents.find(s => sameUser(s.username, ex.studentUsername));
+          const matchCoach = selectedCoach === "ALL" || (st && sameUser(st.coachUsername, selectedCoach));
+          const matchStudent = selectedStudent === "ALL" || sameUser(ex.studentUsername, selectedStudent);
+          const matchDate = isDateInRange(ex.jalaliDate, dateFrom, dateTo);
+          return matchCoach && matchStudent && matchDate;
+        })
+        .sort((a, b) => String(a.jalaliDate).localeCompare(String(b.jalaliDate)));
 
       renderExamStatsCards("adminExamStatsCards", computeExamStats(filteredExams));
 
-      const examParam = document.getElementById("adminExamParamFilter").value;
+      const examParam = document.getElementById("adminExamParamFilter").value || "SUBJECT_AVG";
       if (examParam === "SCORE_TREND") {
         const scoreLabels = filteredExams.map(ex => `${ex.examTitle} (${ex.jalaliDate})`);
         const scoreData = filteredExams.map(ex => Number(String(ex.score || "").replace(/[^\d.-]/g, "")) || 0);
-        drawChart("adminExamsAggregateChart", "line", scoreLabels, [{ label: "تراز آزمون", data: scoreData, borderColor: "#4f46e5", backgroundColor: "rgba(79,70,229,0.12)", fill: true, tension: 0.3 }]);
+        drawChart("adminExamsAggregateChart", "line", scoreLabels, [{ label: "تراز آزمون", data: scoreData, borderColor: "#4f46e5", backgroundColor: "rgba(79,70,229,0.12)", fill: true, tension: 0.3 }], null, false);
       } else if (examParam === "AVG_TREND") {
         const avgLabels = filteredExams.map(ex => `${ex.examTitle} (${ex.jalaliDate})`);
         const avgData = filteredExams.map(ex => {
           const subs = ex.subjects || [];
           return subs.length > 0 ? Number((subs.reduce((a, b) => a + (Number(b.percent) || 0), 0) / subs.length).toFixed(1)) : 0;
         });
-        drawChart("adminExamsAggregateChart", "line", avgLabels, [{ label: "میانگین درصد کل آزمون (٪)", data: avgData, borderColor: "#10b981", backgroundColor: "rgba(16,185,129,0.12)", fill: true, tension: 0.3 }]);
+        drawChart("adminExamsAggregateChart", "line", avgLabels, [{ label: "میانگین درصد کل آزمون (٪)", data: avgData, borderColor: "#10b981", backgroundColor: "rgba(16,185,129,0.12)", fill: true, tension: 0.3 }], 100, false);
+      } else if (examParam.startsWith("SUBJ::")) {
+        const targetSubj = examParam.slice(6);
+        const subjLabels = filteredExams.map(ex => `${ex.examTitle} (${ex.jalaliDate})`);
+        const subjData = filteredExams.map(ex => {
+          const found = (ex.subjects || []).find(s => normalizeSubjectKey(s.subject) === normalizeSubjectKey(targetSubj));
+          return found !== undefined ? Number(found.percent) : null;
+        });
+        drawChart("adminExamsAggregateChart", "line", subjLabels, [{ label: `درصد ${targetSubj} (٪)`, data: subjData, borderColor: "#2563eb", backgroundColor: "rgba(37,99,235,0.12)", fill: true, spanGaps: true, tension: 0.3 }], 100, false);
       } else {
         const subjAvgMap = {};
         filteredExams.forEach(ex => {
@@ -1554,7 +1623,7 @@
         });
         const examSubjLabels = Object.keys(subjAvgMap);
         const examSubjAvgs = examSubjLabels.map(k => Number((subjAvgMap[k].sum / subjAvgMap[k].count).toFixed(1)));
-        drawChart("adminExamsAggregateChart", "bar", examSubjLabels, [{ label: "میانگین درصد آزمون ادواری به تفکیک درس (٪)", data: examSubjAvgs, backgroundColor: "#2563eb" }]);
+        drawChart("adminExamsAggregateChart", "bar", examSubjLabels, [{ label: "میانگین درصد آزمون ادواری به تفکیک درس (٪)", data: examSubjAvgs, backgroundColor: "#2563eb" }], 100, false);
       }
 
       document.getElementById("adminExamsAggregateTable").innerHTML = filteredExams.map(ex => {
@@ -1697,7 +1766,10 @@
       const uname = document.getElementById("historyStudentSelect").value;
       const st = state.users.find(u => sameUser(u.username, uname));
       document.getElementById("historyRealNameBox").textContent = st ? st.fullName : "-";
-      const plans = state.weeklyPlans.filter(p => sameUser(p.studentUsername, uname));
+      const plans = state.weeklyPlans
+        .filter(p => sameUser(p.studentUsername, uname))
+        .sort((a, b) => String(a.weekStartDate).localeCompare(String(b.weekStartDate)));
+
       document.getElementById("coachHistoryTable").innerHTML = plans.map(p => {
         const rows = p.rows || [];
         return `
@@ -1716,7 +1788,7 @@
       drawChart("coachGrowthChart", "line", plans.map(p => p.weekStartDate), [{
         label: metric === "totalTests" ? "مجموع تست برنامه‌ریزی‌شده" : "مجموع مطالعه (دقیقه)",
         data: series, borderColor: "#2563eb", backgroundColor: "rgba(37,99,235,0.12)", fill: true, tension: 0.3
-      }], maxSeries * 1.25);
+      }], maxSeries * 1.25, true);
     }
 
     function clearCoachReportDates() {
@@ -1774,28 +1846,37 @@
       drawChart("coachReportsChart", "bar", subjLabels, [
         { label: "کل تست", data: totalArr, backgroundColor: "#2563eb" },
         { label: "تست درست", data: corrArr, backgroundColor: "#10b981" }
-      ], maxBar * 1.5);
+      ], maxBar * 1.5, true);
     }
 
     function renderCoachExams() {
       const uname = document.getElementById("coachExamStudentSelect").value;
-      const param = document.getElementById("coachExamParamSelect").value;
+      const param = document.getElementById("coachExamParamSelect").value || "ALL_SUBJECTS";
       const st = state.users.find(u => sameUser(u.username, uname));
       document.getElementById("coachExamStudentName").textContent = st ? st.fullName : "-";
 
-      const exams = state.periodicExams.filter(ex => sameUser(ex.studentUsername, uname));
+      const exams = state.periodicExams
+        .filter(ex => sameUser(ex.studentUsername, uname))
+        .sort((a, b) => String(a.jalaliDate).localeCompare(String(b.jalaliDate)));
       renderExamStatsCards("coachExamStatsCards", computeExamStats(exams));
 
       const labels = exams.map(ex => `${ex.examTitle} (${ex.jalaliDate})`);
       if (param === "SCORE") {
         const scoreData = exams.map(ex => Number(String(ex.score || "").replace(/[^\d.-]/g, "")) || 0);
-        drawChart("coachExamSubjectsChart", "line", labels, [{ label: "تراز آزمون", data: scoreData, borderColor: "#4f46e5", backgroundColor: "rgba(79,70,229,0.12)", fill: true, tension: 0.3 }]);
+        drawChart("coachExamSubjectsChart", "line", labels, [{ label: "تراز آزمون", data: scoreData, borderColor: "#4f46e5", backgroundColor: "rgba(79,70,229,0.12)", fill: true, tension: 0.3 }], null, false);
       } else if (param === "AVG_PERCENT") {
         const avgData = exams.map(ex => {
           const subs = ex.subjects || [];
           return subs.length > 0 ? Number((subs.reduce((a, b) => a + (Number(b.percent) || 0), 0) / subs.length).toFixed(1)) : 0;
         });
-        drawChart("coachExamSubjectsChart", "line", labels, [{ label: "میانگین درصد کل آزمون (٪)", data: avgData, borderColor: "#10b981", backgroundColor: "rgba(16,185,129,0.12)", fill: true, tension: 0.3 }], 100);
+        drawChart("coachExamSubjectsChart", "line", labels, [{ label: "میانگین درصد کل آزمون (٪)", data: avgData, borderColor: "#10b981", backgroundColor: "rgba(16,185,129,0.12)", fill: true, tension: 0.3 }], 100, false);
+      } else if (param.startsWith("SUBJ::")) {
+        const targetSubj = param.slice(6);
+        const subjData = exams.map(ex => {
+          const found = (ex.subjects || []).find(s => normalizeSubjectKey(s.subject) === normalizeSubjectKey(targetSubj));
+          return found !== undefined ? Number(found.percent) : null;
+        });
+        drawChart("coachExamSubjectsChart", "line", labels, [{ label: `درصد ${targetSubj} (٪)`, data: subjData, borderColor: "#2563eb", backgroundColor: "rgba(37,99,235,0.12)", fill: true, spanGaps: true, tension: 0.3 }], 100, false);
       } else {
         const allSubjects = Array.from(new Set(exams.flatMap(ex => (ex.subjects || []).map(s => (s.subject || "").trim()).filter(Boolean))));
         const colors = ["#2563eb", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4", "#ec4899", "#14b8a6", "#f97316", "#6366f1"];
@@ -1810,7 +1891,7 @@
             borderColor: c, backgroundColor: c, spanGaps: true, tension: 0.3
           };
         });
-        drawChart("coachExamSubjectsChart", "line", labels, datasets, 100);
+        drawChart("coachExamSubjectsChart", "line", labels, datasets, 100, false);
       }
 
       document.getElementById("coachExamsTable").innerHTML = exams.map(ex => {
@@ -1832,7 +1913,7 @@
       const dateFrom = document.getElementById("coachKpiDateFrom").value.trim();
       const dateTo = document.getElementById("coachKpiDateTo").value.trim();
       const targetStudents = selectedStudent === "ALL" ? myStudents.map(s => s.username) : [selectedStudent];
-      const metrics = compute28Metrics({ studentUsernames: targetStudents, coachUsernames: [state.currentUser.username], dateFrom, dateTo });
+      const metrics = compute28Metrics({ studentUsernames: targetStudents, dateFrom, dateTo });
       renderFulfillmentWidget("coachFulfillmentBadges", "coachFulfillmentChart", metrics);
       render28KpiCards("coachKpiCardsGrid", metrics);
     }
@@ -1892,7 +1973,9 @@
     function renderStudentAll() { renderStudentLatestPlan(); renderStudentHistory(); renderStudentExams(); renderStudentStatus(); }
 
     function renderStudentLatestPlan() {
-      const myPlans = state.weeklyPlans.filter(p => sameUser(p.studentUsername, state.currentUser.username));
+      const myPlans = state.weeklyPlans
+        .filter(p => sameUser(p.studentUsername, state.currentUser.username))
+        .sort((a, b) => String(a.weekStartDate).localeCompare(String(b.weekStartDate)));
       const latest = myPlans[myPlans.length - 1];
       const tbody = document.getElementById("studentPlanTable");
       const meta = document.getElementById("studentPlanMeta");
@@ -1994,7 +2077,9 @@
     }
 
     function renderStudentHistory() {
-      const myReports = state.dailyReports.filter(r => sameUser(r.studentUsername, state.currentUser.username));
+      const myReports = state.dailyReports
+        .filter(r => sameUser(r.studentUsername, state.currentUser.username))
+        .sort((a, b) => String(b.jalaliDate).localeCompare(String(a.jalaliDate)));
       const statusLabels = { completed: "اجرای کامل", partial: "اجرای ناقص", dropped: "حذف‌شده", shifted: "جابه‌جا‌شده", off_plan: "خارج از برنامه" };
       const flat = [];
       myReports.forEach(rep => (rep.rows || []).forEach(row => flat.push({ ...row, date: rep.jalaliDate })));
@@ -2066,7 +2151,9 @@
     }
 
     function renderStudentExams() {
-      const myExams = state.periodicExams.filter(ex => sameUser(ex.studentUsername, state.currentUser.username));
+      const myExams = state.periodicExams
+        .filter(ex => sameUser(ex.studentUsername, state.currentUser.username))
+        .sort((a, b) => String(b.jalaliDate).localeCompare(String(a.jalaliDate)));
       document.getElementById("studentExamsTable").innerHTML = myExams.map(ex => {
         const subsText = (ex.subjects || []).map(s => `${s.subject}: ${s.percent}%`).join(" | ") || "-";
         return `
@@ -2112,14 +2199,14 @@
       drawChart("studentStatusChart", "bar", subjects, [
         { label: "زمان مطالعه (دقیقه)", data: times, backgroundColor: "#10b981" },
         { label: "تست درست", data: corrs, backgroundColor: "#2563eb" }
-      ], maxVal * 1.5);
+      ], maxVal * 1.5, true);
     }
 
-    function drawChart(canvasId, type, labels, datasets, suggestedMax = null) {
+    function drawChart(canvasId, type, labels, datasets, suggestedMax = null, beginAtZero = true) {
       const ctx = document.getElementById(canvasId);
       if (!ctx) return;
       if (charts[canvasId]) charts[canvasId].destroy();
-      const scales = { y: {} };
+      const scales = { y: { beginAtZero } };
       if (suggestedMax !== null && suggestedMax > 0) scales.y.suggestedMax = suggestedMax;
       charts[canvasId] = new Chart(ctx, {
         type,
